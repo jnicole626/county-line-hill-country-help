@@ -54,7 +54,7 @@ export const SERVICES: readonly ServiceInfo[] = [
 ];
 
 export function getService(id: ServiceId): ServiceInfo {
-  return SERVICES.find((s) => s.id === id) ?? SERVICES[0];
+  return SERVICES.find((s) => s.id === id) ?? (SERVICES[0] as ServiceInfo);
 }
 
 export const RATES = {
@@ -208,7 +208,7 @@ export type Quote = {
   low: number;
   high: number;
   /** Extra caveat for this job (parts, materials, large acreage). */
-  note?: string;
+  note?: string | undefined;
   /** Recurring lawn jobs are priced per visit. */
   perVisit: boolean;
 };

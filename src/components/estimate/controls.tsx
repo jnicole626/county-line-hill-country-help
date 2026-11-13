@@ -142,7 +142,7 @@ export function RangeField({
   );
 }
 
-export function FieldError({ id, message }: { id: string; message?: string }) {
+export function FieldError({ id, message }: { id: string; message?: string | undefined }) {
   if (!message) return null;
   return (
     <p id={id} className="mt-1.5 text-xs font-medium text-destructive">

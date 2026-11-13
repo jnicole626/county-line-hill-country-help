@@ -7,7 +7,7 @@ import { LOCATION_LINE, NAV_LINKS, OFFICE_PHONE_DISPLAY, SMS_LINK, TEL_LINK } fr
 
 import { BrandMark, NoElectricalBadge } from "./brand";
 
-export function SiteHeader({ title }: { title?: string }) {
+export function SiteHeader({ title }: { title?: string | undefined }) {
   const [open, setOpen] = useState(false);
 
   return (

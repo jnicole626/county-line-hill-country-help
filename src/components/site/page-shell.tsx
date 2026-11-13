@@ -10,7 +10,7 @@ export function PageShell({
   mobileBar = true,
 }: {
   children: ReactNode;
-  title?: string;
+  title?: string | undefined;
   mobileBar?: boolean;
 }) {
   return (

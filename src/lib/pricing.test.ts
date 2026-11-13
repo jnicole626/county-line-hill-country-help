@@ -6,7 +6,7 @@ import { calculateQuote, defaultScope, toRange } from "./pricing";
 describe("ballpark pricing", () => {
   it("mows at $90 per acre", () => {
     const q = calculateQuote({ service: "lawn", acres: 2, frequency: "biweekly", equipment: "zero-turn" });
-    expect(q.lines[0].amount).toBe(180);
+    expect(q.lines[0]?.amount).toBe(180);
   });
 
   it("prices a bi-weekly half acre with a zero-turn at $120 – $160", () => {
@@ -33,7 +33,7 @@ describe("ballpark pricing", () => {
 
   it("never offers blade sharpening on an ATV", () => {
     const q = calculateQuote({ service: "engine", equipment: "atv", job: "sharpen", hours: 1, pickup: false });
-    expect(q.lines[0].label).toContain("Tune-up");
+    expect(q.lines[0]?.label).toContain("Tune-up");
   });
 
   it("keeps the high end at least $20 above the low end", () => {

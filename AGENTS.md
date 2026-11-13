@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Pricing lives only in `src/lib/pricing.ts` (pure, shared by browser and server); the server recomputes every quote from the submitted scope so a browser can't set its own price.
+- Booking requests are validated with `src/lib/booking-schema.ts` and saved by the `submitBooking` server function into `booking_requests` + the private `job-photos` bucket; the table has no visitor policies, so only server code writes or reads it.
+- Business contact details (phone, hours, nav) come from `src/lib/site.ts`; never hard-code them in components.
+- Gallery projects and their before/after images are listed in `src/lib/gallery.ts`; pages read from there.
+- Brand colors are oklch tokens in `src/styles.css` (`forest`, `pine`, `cream`, `tan`, `amber`, `gold`, `char`); components use those utilities, never raw hex.

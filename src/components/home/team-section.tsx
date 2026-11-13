@@ -24,9 +24,9 @@ export function TeamSection() {
           src={jennPortrait}
           alt="Jenn, who runs the office"
           width={768}
-          height={960}
+          height={690}
           loading="lazy"
-          className="h-28 w-28 shrink-0 rounded-full border-4 border-amber object-cover object-[50%_15%] md:h-36 md:w-36"
+          className="h-28 w-28 shrink-0 rounded-full border-4 border-amber object-cover object-top md:h-36 md:w-36"
         />
         <div className="min-w-0">
           <h3 className="font-display text-2xl text-forest">&amp; Jenn</h3>

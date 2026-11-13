@@ -102,7 +102,7 @@ export function BallparkTeaser({
         <p className="mt-4 text-char/70">Built from our standard Hill Country base rates.</p>
       </div>
       <div className="grid overflow-hidden rounded-ticket border-2 border-forest bg-surface md:grid-cols-5 lg:col-span-7">
-        <div className="space-y-6 p-6 md:col-span-3 md:p-7">
+        <div className="flex flex-col justify-center space-y-6 p-6 md:col-span-3 md:p-7">
           <label className="block text-xs font-semibold tracking-widest text-char/60">
             SERVICE
             <div className="relative mt-2">

@@ -14,7 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      booking_requests: {
+        Row: {
+          address: string
+          created_at: string
+          customer_name: string
+          email: string | null
+          estimate_high: number
+          estimate_low: number
+          id: string
+          notes: string | null
+          phone: string
+          photo_paths: string[]
+          preferred_date: string
+          quote_lines: Json
+          scope: Json
+          service: string
+          status: string
+          time_window: string
+        }
+        Insert: {
+          address: string
+          created_at?: string
+          customer_name: string
+          email?: string | null
+          estimate_high: number
+          estimate_low: number
+          id?: string
+          notes?: string | null
+          phone: string
+          photo_paths?: string[]
+          preferred_date: string
+          quote_lines?: Json
+          scope?: Json
+          service: string
+          status?: string
+          time_window: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          customer_name?: string
+          email?: string | null
+          estimate_high?: number
+          estimate_low?: number
+          id?: string
+          notes?: string | null
+          phone?: string
+          photo_paths?: string[]
+          preferred_date?: string
+          quote_lines?: Json
+          scope?: Json
+          service?: string
+          status?: string
+          time_window?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

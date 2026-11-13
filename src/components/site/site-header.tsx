@@ -33,8 +33,9 @@ export function SiteHeader({ title }: { title?: string | undefined }) {
           )}
         </div>
 
-        <div className="hidden items-center gap-8 text-sm md:flex">
+        <div className="hidden items-center gap-6 text-sm md:flex xl:gap-7">
           <span className="hidden text-cream/70 xl:inline">{LOCATION_LINE}</span>
+          <NoElectricalBadge className="hidden lg:inline-flex" />
           <a href={TEL_LINK} className="font-semibold hover:text-gold">
             {OFFICE_PHONE_DISPLAY}
           </a>

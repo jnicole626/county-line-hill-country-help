@@ -77,13 +77,13 @@ function Index() {
                 document.getElementById("ballpark")?.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
               className={cn(
-                "flex flex-col items-start rounded-card p-5 text-left transition-colors",
+                "flex flex-col items-start rounded-card p-4 text-left transition-colors md:p-5",
                 active ? "border-b-4 border-gold bg-forest text-cream" : "border border-tan bg-surface hover:border-forest",
                 i === SERVICES.length - 1 && "col-span-2 sm:col-span-1",
               )}
             >
               <span className={cn("font-display text-2xl", active ? "text-gold" : "text-amber")}>{s.num}</span>
-              <p className="mt-6 font-semibold">{s.homeLabel}</p>
+              <p className="mt-4 font-semibold md:mt-6">{s.homeLabel}</p>
             </button>
           );
         })}

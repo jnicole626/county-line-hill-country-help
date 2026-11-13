@@ -47,7 +47,7 @@ export function PhotoDropzone({ files, onChange }: { files: File[]; onChange: (f
         dragging ? "border-forest bg-tan/60" : "border-pine/40",
       )}
     >
-      <div className="flex flex-wrap items-center gap-4 sm:flex-nowrap sm:gap-5">
+      <div className="grid grid-cols-[auto_1fr] items-center gap-4 sm:flex sm:gap-5">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-forest">
           <svg width="20" height="20" fill="none" className="stroke-gold" strokeWidth="2" aria-hidden>
             <path d="M10 14V4M6 8l4-4 4 4M3 16h14" />
@@ -60,7 +60,7 @@ export function PhotoDropzone({ files, onChange }: { files: File[]; onChange: (f
           type="button"
           onClick={() => input.current?.click()}
           disabled={files.length >= PHOTO_LIMITS.maxFiles}
-          className="shrink-0 rounded-full border border-forest px-4 py-2 text-sm font-semibold text-forest transition-colors hover:bg-surface disabled:opacity-50"
+          className="col-span-2 shrink-0 rounded-full border border-forest px-4 py-2 text-sm font-semibold text-forest transition-colors hover:bg-surface disabled:opacity-50 sm:col-span-1"
         >
           Browse
         </button>

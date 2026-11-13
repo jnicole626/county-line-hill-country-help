@@ -2,7 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { format, parseISO } from "date-fns";
 import { CalendarDays, Loader2, MessageSquare, Phone } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
 import { FieldError, FieldLabel } from "@/components/estimate/controls";
@@ -94,6 +94,15 @@ function EstimatePage() {
   const quoteRef = useRef<HTMLElement>(null);
 
   const quote = useMemo(() => calculateQuote(scope), [scope]);
+  const [quoteVisible, setQuoteVisible] = useState(false);
+
+  useEffect(() => {
+    const el = quoteRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setQuoteVisible(!!entry?.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [sent]);
 
   const validate = (c: ContactFields): Errors => {
     const r = contactSchema.safeParse(c);
@@ -181,7 +190,7 @@ function EstimatePage() {
         <div className="min-w-0 space-y-6">
           <section id="service" className="scroll-mt-6">
             <h2 className="mb-3 font-display text-lg text-forest">Service</h2>
-            <div role="radiogroup" aria-label="Service" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+            <div role="radiogroup" aria-label="Service" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
               {SERVICES.map((s, i) => {
                 const active = s.id === scope.service;
                 return (
@@ -327,7 +336,13 @@ function EstimatePage() {
       </form>
 
       {/* Phone: keep the live ballpark in view while adjusting the job. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t-2 border-gold bg-forest px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-cream lg:hidden">
+      <div
+        aria-hidden={quoteVisible || undefined}
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t-2 border-gold bg-forest px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-cream transition-transform duration-300 lg:hidden",
+          quoteVisible && "translate-y-full",
+        )}
+      >
         <div className="min-w-0">
           <p className="text-[10px] font-semibold tracking-widest text-gold">BALLPARK</p>
           <p className="truncate font-display text-xl">{formatRange(quote.low, quote.high)}</p>

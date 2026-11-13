@@ -218,7 +218,7 @@ export function ScopeControls({ scope, onChange }: { scope: JobScope; onChange: 
 
 function Layout({ left, right }: { left: React.ReactNode; right: React.ReactNode }) {
   return (
-    <section id="scope" className="grid scroll-mt-6 gap-8 rounded-card border border-tan bg-surface p-5 md:p-6 xl:grid-cols-2">
+    <section id="scope" className="grid scroll-mt-6 gap-8 rounded-card border border-tan bg-surface p-5 md:grid-cols-2 md:p-6 lg:grid-cols-1 xl:grid-cols-2">
       <div>{left}</div>
       <div className="space-y-4">{right}</div>
     </section>

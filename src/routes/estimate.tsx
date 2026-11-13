@@ -192,7 +192,7 @@ function EstimatePage() {
                     aria-checked={active}
                     onClick={() => !active && setScope(defaultScope(s.id))}
                     className={cn(
-                      "rounded-card p-4 text-left transition-colors",
+                      "flex flex-col items-start rounded-card p-4 text-left transition-colors",
                       active ? "border-b-4 border-gold bg-forest text-cream" : "border border-tan bg-surface hover:border-forest",
                       i === SERVICES.length - 1 && "col-span-2 sm:col-span-1",
                     )}

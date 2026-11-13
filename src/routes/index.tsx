@@ -77,7 +77,7 @@ function Index() {
                 document.getElementById("ballpark")?.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
               className={cn(
-                "rounded-card p-5 text-left transition-colors",
+                "flex flex-col items-start rounded-card p-5 text-left transition-colors",
                 active ? "border-b-4 border-gold bg-forest text-cream" : "border border-tan bg-surface hover:border-forest",
                 i === SERVICES.length - 1 && "col-span-2 sm:col-span-1",
               )}

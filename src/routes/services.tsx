@@ -6,6 +6,7 @@ import lawnAfter from "@/assets/lawn-1-after.jpg";
 import mowerAfter from "@/assets/mower-1-after.jpg";
 import repairAfter from "@/assets/repair-2-after.jpg";
 import heroHome from "@/assets/hero-hill-country-home.jpg";
+import cleanoutHaul from "@/assets/cleanout-haul.jpg";
 import { NoElectricalBadge } from "@/components/site/brand";
 import { PageBand, PageShell } from "@/components/site/page-shell";
 import { SERVICES, formatMoney, startingPrice, type ServiceId } from "@/lib/pricing";
@@ -19,12 +20,12 @@ export const Route = createFileRoute("/services")({
       {
         name: "description",
         content:
-          "Lawn & property care, small engine & ATV repair, handyman repairs, auto & equipment detailing, and furniture moving in Blanco County. No electrical work.",
+          "Lawn & property care, small engine & ATV repair, handyman repairs, detailing, furniture moving, hauling, cleanouts and move-out cleaning in Blanco County. No electrical work.",
       },
       { property: "og:title", content: "Services — County Line Property and Equipment" },
       {
         property: "og:description",
-        content: "Five kinds of work, one local crew serving Johnson City and the Texas Hill Country.",
+        content: "Six kinds of work, one local crew serving Johnson City and the Texas Hill Country.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -69,6 +70,13 @@ const DETAILS: Record<ServiceId, { image: string; alt: string; intro: string; it
     items: ["Furniture moving & transport", "Loading & unloading", "Local hauls up to 30 miles", "Appliance & heavy item lifting"],
     rate: "$75/hr crew · trailer $50",
   },
+  cleanout: {
+    image: cleanoutHaul,
+    alt: "Pickup and trailer loaded with old furniture and yard debris outside a Hill Country house",
+    intro: "Junk haul-off by the load, move-out cleaning, or both in one package. Priced by load size or property size.",
+    items: ["Haul-off by pickup or trailer load", "Move-out cleaning (emptied homes)", "Cleanout + cleaning packages", "Mobile homes to 4-bedroom houses"],
+    rate: "Pickup load $150 · trailer loads $300–$800 · cleaning from $275",
+  },
 };
 
 function ServicesPage() {
@@ -76,7 +84,7 @@ function ServicesPage() {
     <PageShell>
       <PageBand eyebrow="MAINTAIN • REPAIR • IMPROVE" title="Services">
         <p className="mt-4 max-w-2xl text-cream/85 md:text-lg">
-          Five kinds of work, one local crew. Jerm does the job on site; Jenn handles quotes and scheduling from the office.
+          Six kinds of work, one local crew. Jerm does the job on site; Jenn handles quotes and scheduling from the office.
         </p>
         <NoElectricalBadge className="mt-6" />
       </PageBand>

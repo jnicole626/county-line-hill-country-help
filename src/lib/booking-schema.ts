@@ -40,6 +40,15 @@ export const scopeSchema = z.discriminatedUnion("service", [
     trailer: z.boolean(),
     stairs: z.boolean(),
   }),
+  z.object({
+    service: z.literal("cleanout"),
+    job: z.enum(keys(OPTION_LABELS.cleanoutJob)),
+    load: z.enum(keys(OPTION_LABELS.haulLoad)),
+    loads: z.number().int().min(LIMITS.haulLoads.min).max(LIMITS.haulLoads.max),
+    property: z.enum(keys(OPTION_LABELS.cleanoutProperty)),
+    condition: z.enum(keys(OPTION_LABELS.condition)),
+    addOns: z.array(z.enum(keys(OPTION_LABELS.cleanoutAddOn))).max(7),
+  }),
 ]);
 
 export const TIME_WINDOWS = { morning: "Morning", afternoon: "Afternoon" } as const;

@@ -9,4 +9,7 @@
 - [ ] Pricing tests
 - [ ] Screenshot check at phone / tablet / desktop
 - [ ] Owner email alerts — blocked: needs a verified email domain
-- [ ] Real office phone number — blocked: waiting on Jenn
+- [x] Real phone numbers (Jenn office, Jerm on his card)
+- [x] Real team photos from Jenn's snapshots
+- [x] Hauling, cleanout & cleaning price list as 6th service
+- [ ] More price lists — waiting on Jenn

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 
 import {
+  HAUL_LOAD_ORDER,
   LIMITS,
   OPTION_LABELS,
   SERVICES,
@@ -77,6 +78,25 @@ export const TEASER_CONTROLS: Record<ServiceId, Control> = {
     format: formatHours,
     defaultValue: 2,
     toScope: (v) => ({ service: "moving", hours: v, distance: "in-town", trailer: true, stairs: false }),
+  },
+  cleanout: {
+    label: "HAUL-OFF LOAD",
+    min: 0,
+    max: HAUL_LOAD_ORDER.length - 1,
+    step: 1,
+    minLabel: "Pickup",
+    maxLabel: "Full trailer",
+    format: (v) => OPTION_LABELS.haulLoad[HAUL_LOAD_ORDER[v] ?? "half"],
+    defaultValue: 2,
+    toScope: (v) => ({
+      service: "cleanout",
+      job: "haul",
+      load: HAUL_LOAD_ORDER[v] ?? "half",
+      loads: 1,
+      property: "2br",
+      condition: "moderate",
+      addOns: [],
+    }),
   },
 };
 

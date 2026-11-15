@@ -190,8 +190,8 @@ function EstimatePage() {
         <div className="min-w-0 space-y-6">
           <section id="service" className="scroll-mt-6">
             <h2 className="mb-3 font-display text-lg text-forest">Service</h2>
-            <div role="radiogroup" aria-label="Service" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6 lg:grid-cols-3">
-              {SERVICES.map((s, i) => {
+            <div role="radiogroup" aria-label="Service" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {SERVICES.map((s) => {
                 const active = s.id === scope.service;
                 return (
                   <button

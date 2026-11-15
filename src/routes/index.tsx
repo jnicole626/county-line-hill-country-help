@@ -65,7 +65,7 @@ function Index() {
       </section>
 
       <section aria-label="Services" className="relative -mt-10 grid grid-cols-2 gap-3 px-5 sm:grid-cols-3 md:gap-4 md:px-12 lg:grid-cols-6">
-        {SERVICES.map((s, i) => {
+        {SERVICES.map((s) => {
           const active = s.id === service;
           return (
             <button

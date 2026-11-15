@@ -48,7 +48,7 @@ export const Route = createFileRoute("/estimate")({
       { property: "og:title", content: "Instant ballpark estimate — County Line Property and Equipment" },
       {
         property: "og:description",
-        content: "Lawn care, engine repair, handyman, detailing and moving estimates for Johnson City and Blanco County.",
+        content: "Lawn care, engine repair, handyman, detailing, moving, hauling and cleanout estimates for Johnson City and Blanco County.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -190,7 +190,7 @@ function EstimatePage() {
         <div className="min-w-0 space-y-6">
           <section id="service" className="scroll-mt-6">
             <h2 className="mb-3 font-display text-lg text-forest">Service</h2>
-            <div role="radiogroup" aria-label="Service" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
+            <div role="radiogroup" aria-label="Service" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6 lg:grid-cols-3">
               {SERVICES.map((s, i) => {
                 const active = s.id === scope.service;
                 return (
@@ -203,7 +203,6 @@ function EstimatePage() {
                     className={cn(
                       "flex flex-col items-start rounded-card p-4 text-left transition-colors",
                       active ? "border-b-4 border-gold bg-forest text-cream" : "border border-tan bg-surface hover:border-forest",
-                      i === SERVICES.length - 1 && "col-span-2 sm:col-span-1",
                     )}
                   >
                     <span className={cn("font-display text-xl", active ? "text-gold" : "text-amber")}>{s.num}</span>

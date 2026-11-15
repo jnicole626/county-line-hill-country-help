@@ -64,7 +64,7 @@ function Index() {
         </div>
       </section>
 
-      <section aria-label="Services" className="relative -mt-10 grid grid-cols-2 gap-3 px-5 sm:grid-cols-3 md:grid-cols-5 md:gap-4 md:px-12">
+      <section aria-label="Services" className="relative -mt-10 grid grid-cols-2 gap-3 px-5 sm:grid-cols-3 md:gap-4 md:px-12 lg:grid-cols-6">
         {SERVICES.map((s, i) => {
           const active = s.id === service;
           return (
@@ -79,7 +79,6 @@ function Index() {
               className={cn(
                 "flex flex-col items-start rounded-card p-4 text-left transition-colors md:p-5",
                 active ? "border-b-4 border-gold bg-forest text-cream" : "border border-tan bg-surface hover:border-forest",
-                i === SERVICES.length - 1 && "col-span-2 sm:col-span-1",
               )}
             >
               <span className={cn("font-display text-2xl", active ? "text-gold" : "text-amber")}>{s.num}</span>

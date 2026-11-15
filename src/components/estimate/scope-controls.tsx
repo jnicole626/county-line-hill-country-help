@@ -1,10 +1,16 @@
 import { VEHICLE_ORDER } from "@/components/home/ballpark-teaser";
 import {
+  HAUL_LOAD_ORDER,
   LIMITS,
   OPTION_LABELS,
+  RATES,
   engineJobsFor,
+  formatMoney,
+  propertiesFor,
   formatAcres,
   formatHours,
+  type CleanoutAddOn,
+  type CleanoutScope,
   type EngineJob,
   type JobScope,
 } from "@/lib/pricing";
@@ -213,7 +219,113 @@ export function ScopeControls({ scope, onChange }: { scope: JobScope; onChange: 
           }
         />
       );
+    case "cleanout":
+      return <CleanoutControls scope={scope} onChange={onChange} />;
   }
+}
+
+const HAUL_ADD_ONS: CleanoutAddOn[] = ["garage", "travel"];
+
+function CleanoutControls({ scope, onChange }: { scope: CleanoutScope; onChange: (s: JobScope) => void }) {
+  const loadIndex = Math.max(0, HAUL_LOAD_ORDER.indexOf(scope.load));
+  const properties = propertiesFor(scope.job);
+  const addOnChoices = scope.job === "haul" ? HAUL_ADD_ONS : (Object.keys(OPTION_LABELS.cleanoutAddOn) as CleanoutAddOn[]);
+  const toggleAddOn = (a: CleanoutAddOn, on: boolean) =>
+    onChange({ ...scope, addOns: on ? [...scope.addOns, a] : scope.addOns.filter((x) => x !== a) });
+
+  return (
+    <Layout
+      left={
+        <div className="space-y-6">
+          <div>
+            <h2 className="mb-3 font-display text-lg text-forest">Type of job</h2>
+            <Segmented
+              label="Type of job"
+              value={scope.job}
+              options={opts(OPTION_LABELS.cleanoutJob)}
+              onChange={(job) =>
+                onChange({
+                  ...scope,
+                  job,
+                  property: propertiesFor(job).includes(scope.property) ? scope.property : "2br",
+                  addOns: job === "haul" ? scope.addOns.filter((a) => HAUL_ADD_ONS.includes(a)) : scope.addOns,
+                })
+              }
+            />
+          </div>
+          {scope.job === "haul" ? (
+            <>
+              <RangeField
+                title="Load Size"
+                display={`${OPTION_LABELS.haulLoad[scope.load]} · ${formatMoney(RATES.haulLoad[scope.load])}`}
+                min={0}
+                max={HAUL_LOAD_ORDER.length - 1}
+                step={1}
+                value={loadIndex}
+                onChange={(i) => onChange({ ...scope, load: HAUL_LOAD_ORDER[i] ?? "half" })}
+                minLabel="Pickup"
+                maxLabel="Full trailer"
+              />
+              <RangeField
+                title="Loads"
+                display={`${scope.loads} ${scope.loads === 1 ? "load" : "loads"}`}
+                {...LIMITS.haulLoads}
+                value={scope.loads}
+                onChange={(loads) => onChange({ ...scope, loads })}
+                minLabel="1"
+                maxLabel="5"
+              />
+            </>
+          ) : (
+            <div>
+              <FieldLabel>Property size</FieldLabel>
+              <ChipGroup
+                label="Property size"
+                value={scope.property}
+                options={opts(OPTION_LABELS.cleanoutProperty, properties)}
+                onChange={(property) => onChange({ ...scope, property })}
+              />
+            </div>
+          )}
+        </div>
+      }
+      right={
+        <>
+          {scope.job === "package" && (
+            <div>
+              <FieldLabel>How full is it?</FieldLabel>
+              <Segmented
+                label="How full is it?"
+                value={scope.condition}
+                options={opts(OPTION_LABELS.condition)}
+                onChange={(condition) => onChange({ ...scope, condition })}
+              />
+            </div>
+          )}
+          <div>
+            <FieldLabel>Add-ons · quoted separately</FieldLabel>
+            <div className="flex flex-wrap gap-2">
+              {addOnChoices.map((a) => (
+                <ToggleChip
+                  key={a}
+                  label={OPTION_LABELS.cleanoutAddOn[a]}
+                  checked={scope.addOns.includes(a)}
+                  onChange={(on) => toggleAddOn(a, on)}
+                />
+              ))}
+            </div>
+          </div>
+          <p className="text-xs text-char/60">
+            {scope.job === "haul"
+              ? "Priced per load. Dump fees are extra, at cost + handling."
+              : scope.job === "clean"
+                ? "Cleaning only means the place is already emptied out."
+                : "We haul everything out, then clean. Heavy jobs get a walkthrough first."}
+          </p>
+        </>
+      }
+    />
+  );
 }
 
 function Layout({ left, right }: { left: React.ReactNode; right: React.ReactNode }) {
@@ -255,6 +367,15 @@ export function describeScope(scope: JobScope): string[] {
         OPTION_LABELS.haulDistance[scope.distance],
         ...(scope.trailer ? ["Truck & trailer"] : []),
         ...(scope.stairs ? ["Stairs / tight access"] : []),
+      ];
+    case "cleanout":
+      return [
+        OPTION_LABELS.cleanoutJob[scope.job],
+        ...(scope.job === "haul"
+          ? [`${scope.loads} × ${OPTION_LABELS.haulLoad[scope.load]}`]
+          : [OPTION_LABELS.cleanoutProperty[scope.property]]),
+        ...(scope.job === "package" ? [`${OPTION_LABELS.condition[scope.condition]} load`] : []),
+        ...scope.addOns.map((a) => `${OPTION_LABELS.cleanoutAddOn[a]} (quoted separately)`),
       ];
   }
 }

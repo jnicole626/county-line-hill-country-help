@@ -47,7 +47,7 @@ export const SERVICES: readonly ServiceInfo[] = [
   {
     id: "moving",
     num: "05",
-    homeLabel: "Furniture Moving & Hauling",
+    homeLabel: "Furniture Moving & Lifting",
     estimateLabel: "Moving & Heavy Lifting",
     fullName: "Furniture Moving & Heavy Lifting",
   },

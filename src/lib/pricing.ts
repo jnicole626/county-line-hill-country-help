@@ -1,7 +1,7 @@
 // Standard Hill Country base rates and the instant ballpark math.
 // Pure and shared by the browser (live quote) and the server (re-checks every request).
 
-export const SERVICE_IDS = ["lawn", "engine", "handyman", "detailing", "moving"] as const;
+export const SERVICE_IDS = ["lawn", "engine", "handyman", "detailing", "moving", "cleanout"] as const;
 export type ServiceId = (typeof SERVICE_IDS)[number];
 
 export type ServiceInfo = {
@@ -51,6 +51,13 @@ export const SERVICES: readonly ServiceInfo[] = [
     estimateLabel: "Moving & Heavy Lifting",
     fullName: "Furniture Moving & Heavy Lifting",
   },
+  {
+    id: "cleanout",
+    num: "06",
+    homeLabel: "Hauling & Cleanouts",
+    estimateLabel: "Hauling & Cleanouts",
+    fullName: "Hauling, Cleanouts & Move-Out Cleaning",
+  },
 ];
 
 export function getService(id: ServiceId): ServiceInfo {
@@ -78,6 +85,20 @@ export const RATES = {
   haulDistance: { "in-town": 0, "15": 25, "30": 50 },
   trailer: 50,
   stairs: 30,
+  // Hauling, cleanout & cleaning: Jenn's official Service Estimate Form prices.
+  haulLoad: { pickup: 150, quarter: 300, half: 450, "three-quarter": 600, full: 800 },
+  cleanOnly: { "small-single": 275, "large-single": 375, "2br": 450, "3br": 650, "4br": 850 },
+  /** Combined cleanout + cleaning package: light / moderate / heavy ("from" price). */
+  cleanoutPackage: {
+    "small-single": { light: 650, moderate: 950, heavy: 1400 },
+    "large-single": { light: 850, moderate: 1250, heavy: 1800 },
+    "small-2br": { light: 950, moderate: 1400, heavy: 1900 },
+    "2br": { light: 1200, moderate: 1700, heavy: 2300 },
+    "small-3br": { light: 1400, moderate: 1950, heavy: 2700 },
+    "3br": { light: 1650, moderate: 2300, heavy: 3200 },
+    "large-3br": { light: 1950, moderate: 2700, heavy: 3600 },
+    "4br": { light: 2200, moderate: 3000, heavy: 4000 },
+  },
 } as const;
 
 // ---- Scopes ---------------------------------------------------------------
@@ -127,13 +148,30 @@ export type MovingScope = {
   stairs: boolean;
 };
 
-export type JobScope = LawnScope | EngineScope | HandymanScope | DetailingScope | MovingScope;
+export type CleanoutJob = "haul" | "clean" | "package";
+export type HaulLoad = keyof typeof RATES.haulLoad;
+export type CleanoutProperty = keyof typeof RATES.cleanoutPackage;
+export type CleanOnlyProperty = keyof typeof RATES.cleanOnly;
+export type CleanoutCondition = "light" | "moderate" | "heavy";
+export type CleanoutAddOn = "garage" | "appliances" | "cabinets" | "windows" | "grease" | "pet-hair" | "travel";
+export type CleanoutScope = {
+  service: "cleanout";
+  job: CleanoutJob;
+  load: HaulLoad;
+  loads: number;
+  property: CleanoutProperty;
+  condition: CleanoutCondition;
+  addOns: CleanoutAddOn[];
+};
+
+export type JobScope = LawnScope | EngineScope | HandymanScope | DetailingScope | MovingScope | CleanoutScope;
 
 export const LIMITS = {
   acres: { min: 0.25, max: 5, step: 0.25 },
   engineHours: { min: 1, max: 6, step: 0.5 },
   handymanHours: { min: 1, max: 8, step: 0.5 },
   movingHours: { min: 1, max: 8, step: 0.5 },
+  haulLoads: { min: 1, max: 5, step: 1 },
 } as const;
 
 export const OPTION_LABELS = {
@@ -155,7 +193,56 @@ export const OPTION_LABELS = {
   detailVehicle: { car: "Car / sedan", truck: "Truck / SUV", atv: "ATV / UTV", farm: "Farm equipment" },
   detailPackage: { exterior: "Exterior wash", interior: "Interior clean", full: "Full detail" },
   haulDistance: { "in-town": "In town", "15": "Up to 15 mi", "30": "Up to 30 mi" },
+  cleanoutJob: { haul: "Haul-off only", clean: "Cleaning only", package: "Cleanout + cleaning" },
+  haulLoad: {
+    pickup: "Pickup load",
+    quarter: "¼ trailer",
+    half: "½ trailer",
+    "three-quarter": "¾ trailer",
+    full: "Full trailer",
+  },
+  cleanoutProperty: {
+    "small-single": "Small single-wide",
+    "large-single": "Large single-wide",
+    "small-2br": "Small 2-bedroom",
+    "2br": "2-bedroom home",
+    "small-3br": "Small 3-bedroom",
+    "3br": "3-bedroom home",
+    "large-3br": "Larger 3-bedroom",
+    "4br": "4-bedroom home",
+  },
+  condition: { light: "Light", moderate: "Moderate", heavy: "Heavy" },
+  cleanoutAddOn: {
+    garage: "Garage or shed cleanout",
+    appliances: "Appliance interiors",
+    cabinets: "Cabinet interiors",
+    windows: "Interior windows",
+    grease: "Heavy grease",
+    "pet-hair": "Excessive pet hair",
+    travel: "Outside the 30-mile area",
+  },
 } as const;
+
+/** Hauling load sizes ordered smallest to largest. */
+export const HAUL_LOAD_ORDER: HaulLoad[] = ["pickup", "quarter", "half", "three-quarter", "full"];
+
+/** Cleaning-only has five property sizes; the combined package has eight. */
+export function propertiesFor(job: CleanoutJob): CleanoutProperty[] {
+  return job === "clean"
+    ? ["small-single", "large-single", "2br", "3br", "4br"]
+    : (Object.keys(RATES.cleanoutPackage) as CleanoutProperty[]);
+}
+
+const CLEAN_ONLY_FALLBACK: Record<CleanoutProperty, CleanOnlyProperty> = {
+  "small-single": "small-single",
+  "large-single": "large-single",
+  "small-2br": "2br",
+  "2br": "2br",
+  "small-3br": "3br",
+  "3br": "3br",
+  "large-3br": "3br",
+  "4br": "4br",
+};
 
 export function defaultScope(service: ServiceId): JobScope {
   switch (service) {
@@ -169,6 +256,8 @@ export function defaultScope(service: ServiceId): JobScope {
       return { service, vehicle: "truck", pkg: "full", heavySoil: false };
     case "moving":
       return { service, hours: 2, distance: "in-town", trailer: true, stairs: false };
+    case "cleanout":
+      return { service, job: "haul", load: "half", loads: 1, property: "2br", condition: "moderate", addOns: [] };
   }
 }
 
@@ -311,6 +400,43 @@ export function calculateQuote(scope: JobScope): Quote {
       if (scope.stairs) lines.push({ label: "Stairs / tight access", amount: RATES.stairs });
       break;
     }
+    case "cleanout": {
+      const notes: string[] = [];
+      if (scope.job === "haul") {
+        const loads = Math.round(clamp(scope.loads, LIMITS.haulLoads.min, LIMITS.haulLoads.max));
+        const rate = RATES.haulLoad[scope.load];
+        lines.push({
+          label: `${OPTION_LABELS.haulLoad[scope.load]} × ${loads} · ${formatMoney(rate)}/load`,
+          amount: rate * loads,
+        });
+        notes.push("Hauling may change with weight, distance and dump fees (billed at cost + handling).");
+      } else if (scope.job === "clean") {
+        const property = CLEAN_ONLY_FALLBACK[scope.property];
+        lines.push({
+          label: `Cleaning only · ${OPTION_LABELS.cleanoutProperty[property]}`,
+          amount: RATES.cleanOnly[property],
+        });
+        notes.push("Cleaning only: the property must be emptied before we clean.");
+      } else {
+        lines.push({
+          label: `Cleanout + cleaning · ${OPTION_LABELS.cleanoutProperty[scope.property]}, ${OPTION_LABELS.condition[
+            scope.condition
+          ].toLowerCase()}`,
+          amount: RATES.cleanoutPackage[scope.property][scope.condition],
+        });
+        notes.push(
+          scope.condition === "heavy"
+            ? "Heavy jobs need a walkthrough and may run over this starting price."
+            : "Package prices are starting prices; extra dump fees at cost + handling.",
+        );
+      }
+      const addOns = [...new Set(scope.addOns)];
+      if (addOns.length > 0) {
+        notes.push(`Quoted separately: ${addOns.map((a) => OPTION_LABELS.cleanoutAddOn[a].toLowerCase()).join(", ")}.`);
+      }
+      note = notes.join(" ");
+      break;
+    }
   }
 
   const subtotal = lines.reduce((sum, l) => sum + l.amount, 0);
@@ -325,6 +451,7 @@ export function startingPrice(service: ServiceId): number {
     handyman: { service: "handyman", task: "fixtures", hours: 1, materialsRun: false },
     detailing: { service: "detailing", vehicle: "atv", pkg: "exterior", heavySoil: false },
     moving: { service: "moving", hours: 1, distance: "in-town", trailer: false, stairs: false },
+    cleanout: { service: "cleanout", job: "haul", load: "pickup", loads: 1, property: "2br", condition: "light", addOns: [] },
   };
   return calculateQuote(min[service]).low;
 }

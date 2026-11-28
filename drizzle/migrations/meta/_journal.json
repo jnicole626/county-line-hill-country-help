@@ -8,6 +8,13 @@
       "when": 1794594834886,
       "tag": "0000_create_booking_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795841410468,
+      "tag": "0001_office_and_portal",
+      "breakpoints": true
     }
   ]
 }

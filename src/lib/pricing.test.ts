@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizePhone } from "./booking-schema";
-import { calculateQuote, defaultScope, toRange, type JobScope } from "./pricing";
+import {
+  calculateQuote,
+  defaultScope,
+  STANDARD_BID_OPTIONS,
+  standardBidQuote,
+  toRange,
+  type JobScope,
+} from "./pricing";
 
 describe("ballpark pricing", () => {
   it("mows at $90 per acre", () => {
-    const q = calculateQuote({ service: "lawn", acres: 2, frequency: "biweekly", equipment: "zero-turn" });
+    const q = calculateQuote({
+      service: "lawn",
+      acres: 2,
+      frequency: "biweekly",
+      equipment: "zero-turn",
+    });
     expect(q.lines[0]?.amount).toBe(180);
   });
 
@@ -16,13 +28,28 @@ describe("ballpark pricing", () => {
   });
 
   it("recalculates when the yard size changes", () => {
-    const small = calculateQuote({ service: "lawn", acres: 0.5, frequency: "biweekly", equipment: "zero-turn" });
-    const big = calculateQuote({ service: "lawn", acres: 3, frequency: "biweekly", equipment: "zero-turn" });
+    const small = calculateQuote({
+      service: "lawn",
+      acres: 0.5,
+      frequency: "biweekly",
+      equipment: "zero-turn",
+    });
+    const big = calculateQuote({
+      service: "lawn",
+      acres: 3,
+      frequency: "biweekly",
+      equipment: "zero-turn",
+    });
     expect(big.low - small.low).toBe(225);
   });
 
   it("gives weekly lawn service a 10% discount", () => {
-    const q = calculateQuote({ service: "lawn", acres: 0.5, frequency: "weekly", equipment: "zero-turn" });
+    const q = calculateQuote({
+      service: "lawn",
+      acres: 0.5,
+      frequency: "weekly",
+      equipment: "zero-turn",
+    });
     expect(q.low).toBe(108);
   });
 
@@ -32,18 +59,37 @@ describe("ballpark pricing", () => {
   });
 
   it("never offers blade sharpening on an ATV", () => {
-    const q = calculateQuote({ service: "engine", equipment: "atv", job: "sharpen", hours: 1, pickup: false });
+    const q = calculateQuote({
+      service: "engine",
+      equipment: "atv",
+      job: "sharpen",
+      hours: 1,
+      pickup: false,
+    });
     expect(q.lines[0]?.label).toContain("Tune-up");
   });
 
   it("keeps the high end at least $20 above the low end", () => {
     expect(toRange(30)).toEqual({ low: 30, high: 50 });
   });
+
+  it("keeps the office bid generator grounded in the official quote engine", () => {
+    expect(STANDARD_BID_OPTIONS.length).toBeGreaterThanOrEqual(6);
+    for (const option of STANDARD_BID_OPTIONS) {
+      const quote = standardBidQuote(option);
+      expect(quote.lines.length).toBeGreaterThan(0);
+      expect(quote.subtotal).toBeGreaterThan(0);
+      expect(quote.subtotal).toBe(quote.lines.reduce((total, line) => total + line.amount, 0));
+    }
+  });
 });
 
 describe("hauling, cleanout & cleaning prices", () => {
   const cleanout = (over: Partial<Extract<JobScope, { service: "cleanout" }>>) =>
-    calculateQuote({ ...(defaultScope("cleanout") as Extract<JobScope, { service: "cleanout" }>), ...over });
+    calculateQuote({
+      ...(defaultScope("cleanout") as Extract<JobScope, { service: "cleanout" }>),
+      ...over,
+    });
 
   it("charges $150 for a pickup load and $800 per full trailer load", () => {
     expect(cleanout({ job: "haul", load: "pickup", loads: 1 }).low).toBe(150);

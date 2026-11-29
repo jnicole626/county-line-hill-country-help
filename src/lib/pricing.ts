@@ -1,7 +1,14 @@
 // Standard Hill Country base rates and the instant ballpark math.
 // Pure and shared by the browser (live quote) and the server (re-checks every request).
 
-export const SERVICE_IDS = ["lawn", "engine", "handyman", "detailing", "moving", "cleanout"] as const;
+export const SERVICE_IDS = [
+  "lawn",
+  "engine",
+  "handyman",
+  "detailing",
+  "moving",
+  "cleanout",
+] as const;
 export type ServiceId = (typeof SERVICE_IDS)[number];
 
 export type ServiceInfo = {
@@ -153,7 +160,8 @@ export type HaulLoad = keyof typeof RATES.haulLoad;
 export type CleanoutProperty = keyof typeof RATES.cleanoutPackage;
 export type CleanOnlyProperty = keyof typeof RATES.cleanOnly;
 export type CleanoutCondition = "light" | "moderate" | "heavy";
-export type CleanoutAddOn = "garage" | "appliances" | "cabinets" | "windows" | "grease" | "pet-hair" | "travel";
+export type CleanoutAddOn =
+  "garage" | "appliances" | "cabinets" | "windows" | "grease" | "pet-hair" | "travel";
 export type CleanoutScope = {
   service: "cleanout";
   job: CleanoutJob;
@@ -164,7 +172,8 @@ export type CleanoutScope = {
   addOns: CleanoutAddOn[];
 };
 
-export type JobScope = LawnScope | EngineScope | HandymanScope | DetailingScope | MovingScope | CleanoutScope;
+export type JobScope =
+  LawnScope | EngineScope | HandymanScope | DetailingScope | MovingScope | CleanoutScope;
 
 export const LIMITS = {
   acres: { min: 0.25, max: 5, step: 0.25 },
@@ -183,14 +192,23 @@ export const OPTION_LABELS = {
     chainsaw: "Chainsaw / trimmer",
     atv: "ATV / UTV",
   },
-  engineJob: { "tune-up": "Tune-up", sharpen: "Blade / chain sharpening", repair: "Diagnose & repair" },
+  engineJob: {
+    "tune-up": "Tune-up",
+    sharpen: "Blade / chain sharpening",
+    repair: "Diagnose & repair",
+  },
   handymanTask: {
     fence: "Fence & gate",
     fixtures: "Fixtures & hardware",
     drywall: "Drywall & woodwork",
     organizing: "Organizing",
   },
-  detailVehicle: { car: "Car / sedan", truck: "Truck / SUV", atv: "ATV / UTV", farm: "Farm equipment" },
+  detailVehicle: {
+    car: "Car / sedan",
+    truck: "Truck / SUV",
+    atv: "ATV / UTV",
+    farm: "Farm equipment",
+  },
   detailPackage: { exterior: "Exterior wash", interior: "Interior clean", full: "Full detail" },
   haulDistance: { "in-town": "In town", "15": "Up to 15 mi", "30": "Up to 30 mi" },
   cleanoutJob: { haul: "Haul-off only", clean: "Cleaning only", package: "Cleanout + cleaning" },
@@ -257,7 +275,15 @@ export function defaultScope(service: ServiceId): JobScope {
     case "moving":
       return { service, hours: 2, distance: "in-town", trailer: true, stairs: false };
     case "cleanout":
-      return { service, job: "haul", load: "half", loads: 1, property: "2br", condition: "moderate", addOns: [] };
+      return {
+        service,
+        job: "haul",
+        load: "half",
+        loads: 1,
+        property: "2br",
+        condition: "moderate",
+        addOns: [],
+      };
   }
 }
 
@@ -323,7 +349,8 @@ export function calculateQuote(scope: JobScope): Quote {
   switch (scope.service) {
     case "lawn": {
       const acres = clamp(scope.acres, LIMITS.acres.min, LIMITS.acres.max);
-      const acreLabel = acres >= LIMITS.acres.max ? "5+ acres" : formatAcres(acres).replace("¼", "0.25");
+      const acreLabel =
+        acres >= LIMITS.acres.max ? "5+ acres" : formatAcres(acres).replace("¼", "0.25");
       lines.push({
         label: `Mowing · ${acreLabel} × $${RATES.mowingPerAcre}/acre`,
         amount: Math.round(acres * RATES.mowingPerAcre),
@@ -340,10 +367,14 @@ export function calculateQuote(scope: JobScope): Quote {
       }
       if (scope.frequency === "weekly") {
         const base = lines.reduce((sum, l) => sum + l.amount, 0);
-        lines.push({ label: "Weekly route discount (10%)", amount: -Math.round(base * RATES.weeklyDiscount) });
+        lines.push({
+          label: "Weekly route discount (10%)",
+          amount: -Math.round(base * RATES.weeklyDiscount),
+        });
       }
       perVisit = scope.frequency !== "one-time";
-      if (acres >= LIMITS.acres.max) note = "Over 5 acres? Jenn will confirm acreage before quoting.";
+      if (acres >= LIMITS.acres.max)
+        note = "Over 5 acres? Jenn will confirm acreage before quoting.";
       break;
     }
     case "engine": {
@@ -373,7 +404,8 @@ export function calculateQuote(scope: JobScope): Quote {
         amount: Math.round(hours * RATES.handymanPerHour),
       });
       lines.push({ label: "Trip charge, base rate", amount: RATES.tripCharge });
-      if (scope.materialsRun) lines.push({ label: "Materials pickup run", amount: RATES.materialsRun });
+      if (scope.materialsRun)
+        lines.push({ label: "Materials pickup run", amount: RATES.materialsRun });
       note = "Materials are extra, billed at cost. No electrical work.";
       break;
     }
@@ -394,7 +426,10 @@ export function calculateQuote(scope: JobScope): Quote {
       });
       const haul = RATES.haulDistance[scope.distance];
       if (haul > 0) {
-        lines.push({ label: `Haul distance · ${OPTION_LABELS.haulDistance[scope.distance]}`, amount: haul });
+        lines.push({
+          label: `Haul distance · ${OPTION_LABELS.haulDistance[scope.distance]}`,
+          amount: haul,
+        });
       }
       if (scope.trailer) lines.push({ label: "Truck & trailer", amount: RATES.trailer });
       if (scope.stairs) lines.push({ label: "Stairs / tight access", amount: RATES.stairs });
@@ -409,7 +444,9 @@ export function calculateQuote(scope: JobScope): Quote {
           label: `${OPTION_LABELS.haulLoad[scope.load]} × ${loads} · ${formatMoney(rate)}/load`,
           amount: rate * loads,
         });
-        notes.push("Hauling may change with weight, distance and dump fees (billed at cost + handling).");
+        notes.push(
+          "Hauling may change with weight, distance and dump fees (billed at cost + handling).",
+        );
       } else if (scope.job === "clean") {
         const property = CLEAN_ONLY_FALLBACK[scope.property];
         lines.push({
@@ -432,7 +469,9 @@ export function calculateQuote(scope: JobScope): Quote {
       }
       const addOns = [...new Set(scope.addOns)];
       if (addOns.length > 0) {
-        notes.push(`Quoted separately: ${addOns.map((a) => OPTION_LABELS.cleanoutAddOn[a].toLowerCase()).join(", ")}.`);
+        notes.push(
+          `Quoted separately: ${addOns.map((a) => OPTION_LABELS.cleanoutAddOn[a].toLowerCase()).join(", ")}.`,
+        );
       }
       note = notes.join(" ");
       break;
@@ -451,7 +490,118 @@ export function startingPrice(service: ServiceId): number {
     handyman: { service: "handyman", task: "fixtures", hours: 1, materialsRun: false },
     detailing: { service: "detailing", vehicle: "atv", pkg: "exterior", heavySoil: false },
     moving: { service: "moving", hours: 1, distance: "in-town", trailer: false, stairs: false },
-    cleanout: { service: "cleanout", job: "haul", load: "pickup", loads: 1, property: "2br", condition: "light", addOns: [] },
+    cleanout: {
+      service: "cleanout",
+      job: "haul",
+      load: "pickup",
+      loads: 1,
+      property: "2br",
+      condition: "light",
+      addOns: [],
+    },
   };
   return calculateQuote(min[service]).low;
+}
+
+// ---- Office bid generator ---------------------------------------------------
+
+export type StandardBidOption = {
+  id: string;
+  service: ServiceId;
+  label: string;
+  scope: JobScope;
+};
+
+/**
+ * Curated price points for office estimates. These are deliberately concrete,
+ * repeatable starting points rather than customer-specific guesses. Staff can
+ * still edit every resulting line item before saving an estimate.
+ */
+export const STANDARD_BID_OPTIONS: readonly StandardBidOption[] = [
+  {
+    id: "lawn-biweekly-half-acre",
+    service: "lawn",
+    label: "Bi-weekly mowing · ½ acre · zero-turn",
+    scope: { service: "lawn", acres: 0.5, frequency: "biweekly", equipment: "zero-turn" },
+  },
+  {
+    id: "lawn-one-time-half-acre",
+    service: "lawn",
+    label: "One-time mowing · ½ acre · zero-turn",
+    scope: { service: "lawn", acres: 0.5, frequency: "one-time", equipment: "zero-turn" },
+  },
+  {
+    id: "engine-push-tune-up",
+    service: "engine",
+    label: "Push mower tune-up",
+    scope: { service: "engine", equipment: "push-mower", job: "tune-up", hours: 2, pickup: false },
+  },
+  {
+    id: "engine-riding-tune-up",
+    service: "engine",
+    label: "Riding / zero-turn tune-up",
+    scope: {
+      service: "engine",
+      equipment: "riding-mower",
+      job: "tune-up",
+      hours: 2,
+      pickup: false,
+    },
+  },
+  {
+    id: "engine-atv-tune-up",
+    service: "engine",
+    label: "ATV / UTV tune-up",
+    scope: { service: "engine", equipment: "atv", job: "tune-up", hours: 2, pickup: false },
+  },
+  {
+    id: "handyman-three-hours",
+    service: "handyman",
+    label: "Handyman repairs · 3 hours",
+    scope: { service: "handyman", task: "fixtures", hours: 3, materialsRun: false },
+  },
+  {
+    id: "detailing-full-truck",
+    service: "detailing",
+    label: "Full detail · truck / SUV",
+    scope: { service: "detailing", vehicle: "truck", pkg: "full", heavySoil: false },
+  },
+  {
+    id: "moving-two-hours",
+    service: "moving",
+    label: "Moving labor · 2 hours · truck & trailer",
+    scope: { service: "moving", hours: 2, distance: "in-town", trailer: true, stairs: false },
+  },
+  {
+    id: "cleanout-half-trailer",
+    service: "cleanout",
+    label: "Haul-off · ½ trailer",
+    scope: {
+      service: "cleanout",
+      job: "haul",
+      load: "half",
+      loads: 1,
+      property: "2br",
+      condition: "moderate",
+      addOns: [],
+    },
+  },
+  {
+    id: "cleanout-two-bedroom-moderate",
+    service: "cleanout",
+    label: "Cleanout + cleaning · 2-bedroom · moderate",
+    scope: {
+      service: "cleanout",
+      job: "package",
+      load: "half",
+      loads: 1,
+      property: "2br",
+      condition: "moderate",
+      addOns: [],
+    },
+  },
+];
+
+export function standardBidQuote(option: StandardBidOption): Quote {
+  return calculateQuote(option.scope);
 }

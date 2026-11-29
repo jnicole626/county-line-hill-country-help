@@ -15,6 +15,13 @@
       "when": 1795841410468,
       "tag": "0001_office_and_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795898892126,
+      "tag": "0002_payments_and_staff",
+      "breakpoints": true
     }
   ]
 }

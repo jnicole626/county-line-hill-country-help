@@ -12,7 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EstimateRouteImport } from './routes/estimate'
 import { Route as GalleryRouteImport } from './routes/gallery'
+import { Route as OfficeRouteImport } from './routes/office'
+import { Route as PortalRouteImport } from './routes/portal'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe/webhook'
+import { Route as DocumentsKindIdRouteImport } from './routes/documents/$kind/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,9 +34,34 @@ const GalleryRoute = GalleryRouteImport.update({
   path: '/gallery',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OfficeRoute = OfficeRouteImport.update({
+  id: '/office',
+  path: '/office',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortalRoute = PortalRouteImport.update({
+  id: '/portal',
+  path: '/portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
+  id: '/api/stripe/webhook',
+  path: '/api/stripe/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocumentsKindIdRoute = DocumentsKindIdRouteImport.update({
+  id: '/documents/$kind/$id',
+  path: '/documents/$kind/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -39,34 +69,82 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/estimate': typeof EstimateRoute
   '/gallery': typeof GalleryRoute
+  '/office': typeof OfficeRoute
+  '/portal': typeof PortalRoute
   '/services': typeof ServicesRoute
+  '/sign-in': typeof SignInRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
+  '/documents/$kind/$id': typeof DocumentsKindIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/estimate': typeof EstimateRoute
   '/gallery': typeof GalleryRoute
+  '/office': typeof OfficeRoute
+  '/portal': typeof PortalRoute
   '/services': typeof ServicesRoute
+  '/sign-in': typeof SignInRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
+  '/documents/$kind/$id': typeof DocumentsKindIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/estimate': typeof EstimateRoute
   '/gallery': typeof GalleryRoute
+  '/office': typeof OfficeRoute
+  '/portal': typeof PortalRoute
   '/services': typeof ServicesRoute
+  '/sign-in': typeof SignInRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
+  '/documents/$kind/$id': typeof DocumentsKindIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/estimate' | '/gallery' | '/services'
+  fullPaths:
+    | '/'
+    | '/estimate'
+    | '/gallery'
+    | '/office'
+    | '/portal'
+    | '/services'
+    | '/sign-in'
+    | '/api/stripe/webhook'
+    | '/documents/$kind/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/estimate' | '/gallery' | '/services'
-  id: '__root__' | '/' | '/estimate' | '/gallery' | '/services'
+  to:
+    | '/'
+    | '/estimate'
+    | '/gallery'
+    | '/office'
+    | '/portal'
+    | '/services'
+    | '/sign-in'
+    | '/api/stripe/webhook'
+    | '/documents/$kind/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/estimate'
+    | '/gallery'
+    | '/office'
+    | '/portal'
+    | '/services'
+    | '/sign-in'
+    | '/api/stripe/webhook'
+    | '/documents/$kind/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EstimateRoute: typeof EstimateRoute
   GalleryRoute: typeof GalleryRoute
+  OfficeRoute: typeof OfficeRoute
+  PortalRoute: typeof PortalRoute
   ServicesRoute: typeof ServicesRoute
+  SignInRoute: typeof SignInRoute
+  ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
+  DocumentsKindIdRoute: typeof DocumentsKindIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -92,11 +170,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GalleryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/office': {
+      id: '/office'
+      path: '/office'
+      fullPath: '/office'
+      preLoaderRoute: typeof OfficeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portal': {
+      id: '/portal'
+      path: '/portal'
+      fullPath: '/portal'
+      preLoaderRoute: typeof PortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/services': {
       id: '/services'
       path: '/services'
       fullPath: '/services'
       preLoaderRoute: typeof ServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/stripe/webhook': {
+      id: '/api/stripe/webhook'
+      path: '/api/stripe/webhook'
+      fullPath: '/api/stripe/webhook'
+      preLoaderRoute: typeof ApiStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/documents/$kind/$id': {
+      id: '/documents/$kind/$id'
+      path: '/documents/$kind/$id'
+      fullPath: '/documents/$kind/$id'
+      preLoaderRoute: typeof DocumentsKindIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -106,7 +219,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EstimateRoute: EstimateRoute,
   GalleryRoute: GalleryRoute,
+  OfficeRoute: OfficeRoute,
+  PortalRoute: PortalRoute,
   ServicesRoute: ServicesRoute,
+  SignInRoute: SignInRoute,
+  ApiStripeWebhookRoute: ApiStripeWebhookRoute,
+  DocumentsKindIdRoute: DocumentsKindIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

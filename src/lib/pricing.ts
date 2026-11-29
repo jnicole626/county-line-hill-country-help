@@ -605,3 +605,40 @@ export const STANDARD_BID_OPTIONS: readonly StandardBidOption[] = [
 export function standardBidQuote(option: StandardBidOption): Quote {
   return calculateQuote(option.scope);
 }
+
+export type PricingMode = "fixed-project" | "scheduled-hourly";
+
+export type ScheduledHourlyOption = {
+  id: string;
+  service: ServiceId;
+  label: string;
+  defaultRate: number;
+};
+
+/**
+ * Hourly schedule defaults for recurring customers. These are starting rates,
+ * not a forced customer price; staff can edit the rate before adding the line.
+ */
+export const SCHEDULED_HOURLY_OPTIONS: readonly ScheduledHourlyOption[] = [
+  { id: "lawn-hourly", service: "lawn", label: "Lawn / property maintenance", defaultRate: 65 },
+  {
+    id: "engine-hourly",
+    service: "engine",
+    label: "Small-engine / ATV work",
+    defaultRate: RATES.shopLaborPerHour,
+  },
+  {
+    id: "handyman-hourly",
+    service: "handyman",
+    label: "Handyman / property maintenance",
+    defaultRate: RATES.handymanPerHour,
+  },
+  { id: "detailing-hourly", service: "detailing", label: "Detailing labor", defaultRate: 65 },
+  {
+    id: "moving-hourly",
+    service: "moving",
+    label: "Moving / heavy-lifting crew",
+    defaultRate: RATES.crewPerHour,
+  },
+  { id: "cleanout-hourly", service: "cleanout", label: "Cleanout labor only", defaultRate: 75 },
+];

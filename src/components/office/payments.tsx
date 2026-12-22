@@ -130,16 +130,12 @@ export function PaymentsTab({
     <div className="space-y-5">
       <Panel
         title="Payment services"
-        description="Manual payments are real account entries. Receipt delivery is tracked separately."
+        description="Cash and check payments include a printable staff receipt. No customer email is sent."
       >
         {readiness ? (
           <div className="flex flex-wrap gap-3 text-sm">
             <span>
               Online cards: <strong>{readiness.cardReady ? "Configured" : "Not configured"}</strong>
-            </span>
-            <span>
-              Email receipts:{" "}
-              <strong>{readiness.emailReady ? "Configured" : "Not configured"}</strong>
             </span>
           </div>
         ) : (
@@ -148,12 +144,6 @@ export function PaymentsTab({
           </p>
         )}
         <ErrorBox message={setupError} />
-        {readiness && !readiness.emailReady && (
-          <p className="mt-3 text-sm text-char/65">
-            Cash/check payments can still be recorded. Email receipt delivery will report
-            unavailable until the sender is configured; retry the receipt later, not the payment.
-          </p>
-        )}
       </Panel>
       <ManualPaymentForm data={data} userId={userId} refresh={refresh} />
       <Panel
@@ -167,6 +157,7 @@ export function PaymentsTab({
             const estimate = data.estimates.find(
               (e) => e.id === (p.estimate_id ?? invoice?.estimate_id),
             );
+              const manual = p.method === "cash" || p.method === "check";
             const status = overrides[p.id]?.receiptStatus ?? p.receipt_status ?? "pending";
             const deliveryError = overrides[p.id] ? overrides[p.id]?.receiptError : p.receipt_error;
             return (
@@ -203,10 +194,11 @@ export function PaymentsTab({
                 </p>
                 {p.note && <p className="mt-2 whitespace-pre-wrap text-sm">{p.note}</p>}
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <span className="text-xs">Email receipt:</span>
-                  <Status value={status} />
+                  {manual ? <span className="text-xs">Staff receipt</span> : (
+                    <><span className="text-xs">Email receipt:</span><Status value={status} /></>
+                  )}
                   <DocumentLink kind="receipt" id={p.id} />
-                  {status === "failed" && (
+                  {!manual && status === "failed" && (
                     <Button
                       size="sm"
                       variant="outline"
@@ -222,7 +214,7 @@ export function PaymentsTab({
                     </Button>
                   )}
                 </div>
-                {deliveryError && (
+                {!manual && deliveryError && (
                   <p role="alert" className="mt-3 break-words text-sm text-destructive">
                     {deliveryError}
                   </p>
@@ -260,8 +252,6 @@ export function ManualPaymentForm({
   const [restored, setRestored] = useState(false);
   const [result, setResult] = useState<{
     payment: Payment;
-    receiptStatus: string;
-    receiptError?: string;
   } | null>(null);
   const payload = useRef<ManualPayload | null>(null);
   const busyRef = useRef(false);
@@ -298,8 +288,6 @@ export function ManualPaymentForm({
     if (saved && !result) {
       setResult({
         payment: saved,
-        receiptStatus: saved.receipt_status ?? "pending",
-        ...(saved.receipt_error ? { receiptError: saved.receipt_error } : {}),
       });
       setPending(false);
       clearStorage();
@@ -366,8 +354,6 @@ export function ManualPaymentForm({
       if (known) {
         setResult({
           payment: known,
-          receiptStatus: known.receipt_status ?? "pending",
-          ...(known.receipt_error ? { receiptError: known.receipt_error } : {}),
         });
         clearStorage();
         setPending(false);
@@ -413,16 +399,8 @@ export function ManualPaymentForm({
             Payment recorded: {formatMoney(result.payment.amount_cents)}.
           </p>
           <p className="text-sm">
-            This payment will not be submitted again. Email receipt:{" "}
-            <Status value={result.receiptStatus} />
+            Staff receipt ready. No customer email was sent.
           </p>
-          {result.receiptError && <ErrorBox message={result.receiptError} />}
-          {result.receiptStatus === "failed" && (
-            <p className="text-sm">
-              The payment is saved. Use “Retry receipt only” in payment history; do not record
-              another payment to fix delivery.
-            </p>
-          )}
           <DocumentLink kind="receipt" id={result.payment.id} />
           <ErrorBox message={error} />
           <div>

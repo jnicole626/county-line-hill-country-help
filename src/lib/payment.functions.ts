@@ -15,7 +15,7 @@ export const getPaymentSetup = createServerFn({ method: 'GET' }).middleware([req
 export const recordManualPayment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => manualPaymentSchema.parse(data))
   .handler(async ({ data, context }) => {
-    const { adminDb, isAuthorizedStaff, postPayment, sendReceipt } = await import('./payments.server');
+    const { adminDb, isAuthorizedStaff, postPayment } = await import('./payments.server');
     const db = adminDb();
     if (!(await isAuthorizedStaff(db, context.userId))) throw new Error('Office access required.');
     let estimateId = data.estimateId;
@@ -26,14 +26,16 @@ export const recordManualPayment = createServerFn({ method: 'POST' }).middleware
       estimateId = invoice.estimate_id || undefined;
     }
     const payment = await postPayment({ ...data, estimateId });
-    const receipt = await sendReceipt(payment.id);
-    return { payment, ...receipt };
+    return { payment };
   });
 export const retryReceipt = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ paymentId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { adminDb, isAuthorizedStaff, sendReceipt } = await import('./payments.server');
     if (!(await isAuthorizedStaff(adminDb(), context.userId))) throw new Error('Office access required.');
+    const { data: payment, error } = await adminDb().from('payments').select('method').eq('id', data.paymentId).single();
+    if (error || !payment) throw new Error('Payment unavailable.');
+    if (payment.method !== 'card') return { receiptStatus: 'staff' };
     return sendReceipt(data.paymentId);
   });
 export const createCardCheckout = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])

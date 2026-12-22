@@ -1,5 +1,5 @@
-import jennPortrait from "@/assets/jenn-portrait.jpg";
-import jermPortrait from "@/assets/jerm-portrait.jpg";
+import jennPortrait from "@/assets/jenn-portrait.webp";
+import jermPortrait from "@/assets/jerm-portrait.webp";
 import { JERM_PHONE_DISPLAY, JERM_SMS_LINK, JERM_TEL_LINK, OFFICE_PHONE_DISPLAY, SMS_LINK, TEL_LINK } from "@/lib/site";
 
 export function TeamSection() {
@@ -9,8 +9,8 @@ export function TeamSection() {
         <img
           src={jermPortrait}
           alt="Jerm, who does the on-site work"
-          width={768}
-          height={768}
+          width={445}
+          height={443}
           loading="lazy"
           className="h-28 w-28 shrink-0 rounded-full border-4 border-forest object-cover md:h-36 md:w-36"
         />
@@ -31,10 +31,10 @@ export function TeamSection() {
         <img
           src={jennPortrait}
           alt="Jenn, who runs the office"
-          width={768}
-          height={768}
+          width={330}
+          height={510}
           loading="lazy"
-          className="h-28 w-28 shrink-0 rounded-full border-4 border-amber object-cover md:h-36 md:w-36"
+          className="h-28 w-28 shrink-0 rounded-full border-4 border-amber object-cover object-[50%_10%] md:h-36 md:w-36"
         />
         <div className="min-w-0">
           <h3 className="font-display text-2xl text-forest">&amp; Jenn</h3>

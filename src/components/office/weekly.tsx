@@ -1,6 +1,6 @@
 import {localToday} from './validation';
 import {monday,shiftDay,weeklyTime,durationLabel,type DailyEntry} from '@/lib/weekly-time';
-import {useState,useRef,useId} from 'react';
+import {useState,useRef} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {useServerFn} from '@tanstack/react-start';
 import {staffNotes,weeklyBilling} from '@/lib/weekly.functions';
@@ -42,44 +42,20 @@ export function Notes({userId}:{userId:string}){
  </Panel>;
 }
 
-type Sheet={employee_user_id:string;draft_revision:number;worked_minutes:number|null;daily_entries:DailyEntry[];id:string; employee_name:string; week_start:string; hours:number; hourly_rate_cents:number; status:string;invoice_id:string|null};
-type Share={customerId:string;cents:number};
-function Split({total,customers,save,busy}:{total:number;customers:WorkspaceData['customers'];save:(s:Share[])=>void;busy:boolean}){
- const blank=()=>({name:'',amount:''});
- const [rows,set]=useState([blank()]);
- const options=customers.map(c=>({id:c.id,label:customers.filter(x=>x.name===c.name).length>1?c.name+' · '+(c.phone||c.email||c.id.slice(0,8)):c.name}));
- const shares=rows.map(x=>({customerId:options.find(o=>o.label.toLowerCase()===x.name.trim().toLowerCase())?.id||'',cents:cents(x.amount)}));
- const left=total-shares.reduce((n,s)=>n+s.cents,0);
- const unique=new Set(shares.map(s=>s.customerId)).size===rows.length;
- const valid=unique&&left===0&&shares.every(s=>s.customerId&&s.cents>0);
- const [confirm,setConfirm]=useState(false);
- const listId=useId();
- return <div className="mt-4 space-y-3">
-  <h3 className="font-semibold">Payroll billed to:</h3>
-  <p className="text-sm">Type a name and select an existing customer. Add new names in Customers first.</p>
-  <datalist id={listId}>{options.map(o=><option key={o.id} value={o.label}/>)}</datalist>
-  <fieldset disabled={busy||confirm} className="space-y-3">
-   {rows.map((x,i)=><div key={i} className="flex flex-wrap items-end gap-2">
-    <label className="min-w-40 flex-1">Customer {i+1}<input className={field} list={listId} value={x.name} onChange={e=>set(rows.map((y,j)=>i===j?{...y,name:e.target.value}:y))}/></label>
-    <label className="w-32">Share ($)<input className={field} inputMode="decimal" value={x.amount} onChange={e=>set(rows.map((y,j)=>i===j?{...y,amount:e.target.value}:y))}/></label>
-    {rows.length>1&&<Button variant="outline" onClick={()=>set(rows.filter((_,j)=>i!==j))}>Remove</Button>}
-   </div>)}
-   <Button variant="outline" onClick={()=>set([...rows,blank()])}>Add customer</Button>
-  </fieldset>
-  <p role="status">{left<0?'Over by ':'Remaining '}{formatMoney(Math.abs(left))}{!unique?' · Choose each customer once.':''}</p>
-  {confirm?<div className="space-y-2 rounded-xl bg-cream p-4">
-   <p>Each customer will owe only their share. No email will be sent.</p>
-   {shares.map((s,i)=><p key={s.customerId}>{rows[i].name} · {formatMoney(s.cents)}</p>)}
-   <Button disabled={busy||!valid} onClick={()=>save(shares)}>Create {rows.length} invoice{rows.length===1?'':'s'}</Button>
-   <Button disabled={busy} variant="outline" onClick={()=>setConfirm(false)}>Edit split</Button>
-  </div>:<Button disabled={!valid||busy} onClick={()=>setConfirm(true)}>Review invoices</Button>}
- </div>
+type Sheet={customer_id:string|null;employee_user_id:string;draft_revision:number;worked_minutes:number|null;daily_entries:DailyEntry[];id:string; employee_name:string; week_start:string; hours:number; hourly_rate_cents:number; status:string;invoice_id:string|null};
+function BillTo({customers,customerId}:{customers:WorkspaceData['customers'];customerId:string|null}){
+ return <label className="block text-sm font-semibold">Customer
+  <select name="customerId" className={field} defaultValue={customerId??''}>
+   <option value="">Select customer</option>
+   {[...customers].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>
+    <option key={c.id} value={c.id}>{c.name}{customers.some(x=>x.name===c.name&&x.id!==c.id)?' · '+(c.phone||c.email||c.id.slice(0,8)):''}</option>)}
+  </select>
+ </label>
 }
-
 const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const blankTimes=()=>weekdays.map(()=>({clockIn:'',clockOut:''}));
-function WeeklyForm({staff,busy,submit,sheet}:{sheet?:Sheet;staff:{id:string;name:string}[];busy:boolean;
- submit:(data:{kind:'submit';draft:boolean;existing?:{id:string;revision:number};employee:string;week:string;entries:DailyEntry[];rate:number})=>Promise<boolean|undefined>}){
+function WeeklyForm({customers,staff,busy,submit,sheet}:{customers:WorkspaceData["customers"];sheet?:Sheet;staff:{id:string;name:string}[];busy:boolean;
+ submit:(data:{kind:'submit';customerId:string|null;draft:boolean;existing?:{id:string;revision:number};employee:string;week:string;entries:DailyEntry[];rate:number})=>Promise<boolean|undefined>}){
  const [week,setWeek]=useState(()=>sheet?.week_start??monday(localToday()));
  const [times,setTimes]=useState(()=>blankTimes().map((row,i)=>{
    const saved=sheet?.daily_entries?.find(d=>d.date===shiftDay(sheet.week_start,i));
@@ -97,7 +73,7 @@ function WeeklyForm({staff,busy,submit,sheet}:{sheet?:Sheet;staff:{id:string;nam
    const draft=(e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')!=='submit';
    if(summary.error||busy||(!draft&&(summary.hasOpen||!summary.total)))return;
    const employee=sheet?.employee_user_id??String(new FormData(form).get('employee'));
-   if(await submit({kind:'submit',draft,employee,week,rate:cents(rate),entries,...(sheet?{existing:{id:sheet.id,revision:sheet.draft_revision}}:{})})){
+   if(await submit({kind:'submit',customerId:String(new FormData(form).get('customerId')||'')||null,draft,employee,week,rate:cents(rate),entries,...(sheet?{existing:{id:sheet.id,revision:sheet.draft_revision}}:{})})){
      if(!sheet){setTimes(blankTimes());setRate('');form.reset();}
      form.closest('details')?.removeAttribute('open');
    }
@@ -107,6 +83,7 @@ function WeeklyForm({staff,busy,submit,sheet}:{sheet?:Sheet;staff:{id:string;nam
     <label>Staff member<select disabled={!!sheet} defaultValue={sheet?.employee_user_id} className={field} name="employee" required><option value="">Select staff</option>{staff.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
     <label>Week starting Monday<input className={field} readOnly={!!sheet} type="date" value={week} required onChange={e=>setWeek(monday(e.target.value))}/></label>
    </div>
+   <BillTo customers={customers} customerId={sheet?.customer_id??null}/>
    <p className="text-sm text-char/70">Save a draft after clocking in. Use Resume draft to add clock-out later. Leave both times blank on days off. An earlier clock-out means the next day.</p>
    <div className="overflow-hidden rounded-xl border border-tan">
     <div className="hidden grid-cols-[1.5fr_1fr_1fr_0.8fr] gap-3 bg-cream p-3 text-sm font-semibold text-forest md:grid">
@@ -175,10 +152,10 @@ export function Timesheets({userId,data,refresh}:{userId:string;data:WorkspaceDa
    }catch(e){setNotice(e instanceof Error?e.message:'Refresh and check the timesheet.');await list.refetch();return false;}
    finally{setBusy(false)}
  }
- return <Panel title="Timesheets" description="Enter daily clock times, approve the week, then split the bill across customers.">
+ return <Panel title="Timesheets" description="Select a customer and enter daily hours. Approval creates one invoice for the full amount.">
   <details className="rounded-xl border border-tan p-4">
    <summary className="cursor-pointer font-semibold text-pine">New weekly timesheet</summary>
-   <WeeklyForm busy={busy} staff={list.data?.staff??[]} submit={input=>run(input,input.draft?'Draft saved. Use Resume draft below to continue.':'Week submitted for approval.')}/>
+   <WeeklyForm customers={data.customers} busy={busy} staff={list.data?.staff??[]} submit={input=>run(input,input.draft?'Draft saved. Use Resume draft below to continue.':'Week submitted for approval.')}/>
   </details>
   <div className="my-3 flex flex-wrap items-center gap-3"><Button variant="outline" disabled={busy} onClick={()=>void list.refetch()}>Refresh timesheets</Button>
    <p role="status">{busy?'Saving…':notice|| (list.isError?'Unable to load timesheets.':list.isPending?'Loading…':'')}</p></div>
@@ -189,15 +166,25 @@ export function Timesheets({userId,data,refresh}:{userId:string;data:WorkspaceDa
    return <article key={t.id} className="my-3 rounded-xl border border-tan p-4">
     <div className="flex flex-wrap justify-between gap-2 font-semibold text-forest"><h3>{details.name} · Week of {formatDate(details.week)}</h3><span>{details.rate?formatMoney(total):"Rate not entered"}</span></div>
     <p className="text-sm">{t.worked_minutes==null?details.hours+" hours":durationLabel(t.worked_minutes)}{details.rate?` × ${formatMoney(details.rate)}`:""} · {t.status}</p>
+    {t.customer_id&&<p className="mt-2 font-semibold">Customer · {data.customers.find(c=>c.id===t.customer_id)?.name}</p>}
     <DailyDetails sheet={t}/>
     {!ids.length&&t.status==='draft'&&<details className="mt-3" key={t.draft_revision}>
       <summary className="cursor-pointer font-semibold text-pine">Resume draft</summary>
-      <WeeklyForm sheet={t} busy={busy} staff={list.data?.staff??[]} submit={input=>run(input,input.draft?'Draft saved.':'Week submitted for approval.')}/>
+      <WeeklyForm customers={data.customers} sheet={t} busy={busy} staff={list.data?.staff??[]} submit={input=>run(input,input.draft?'Draft saved.':'Week submitted for approval.')}/>
     </details>}
     {ids.map(id=>{const invoice=data.invoices.find(i=>i.id===id);return <div key={id} className="mt-2 flex flex-wrap gap-3">
      {invoice&&<span>#{invoice.number} · {invoice.title}</span>}<DocumentLink kind="invoice" id={id}/></div>})}
-    {!ids.length&&t.status==='submitted'&&<Button disabled={busy} className="mt-3" onClick={()=>void run({kind:'approve',...details},'Approved. Enter the customer shares below.')}>Approve timesheet</Button>}
-    {!ids.length&&t.status==='approved'&&<Split total={total} customers={data.customers} busy={busy} save={shares=>void run({kind:'bill',...details,shares},'Invoices created. See Invoices for customer balances.')}/>}
+    {!ids.length&&(t.status==='submitted'||t.status==='approved')&&
+     <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={e=>{
+       e.preventDefault();
+       const customerId=t.customer_id||String(new FormData(e.currentTarget).get('customerId')||'');
+       if(!customerId){setNotice('Select a customer to invoice.');return;}
+       void run({kind:'invoice',id:t.id,customerId,revision:t.draft_revision,total,status:t.status==='approved'?'approved':'submitted'},
+         'Invoice created. Open Invoices to print or record payment.');
+     }}>
+       {!t.customer_id&&<BillTo customers={data.customers} customerId={null}/>}
+       <Button disabled={busy} type="submit">{t.status==='approved'?'Create invoice':'Approve & create invoice'} · {formatMoney(total)}</Button>
+     </form>}
    </article>
   })}
  </Panel>

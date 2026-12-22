@@ -6,14 +6,12 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 const id = z.string().uuid();
 const week = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const amount = z.number().int().positive().max(100000000);
-const hours = z.number().positive().max(168);
+
 const action = z.discriminatedUnion('kind', [
   z.object({kind:z.literal('list')}),
-  z.object({kind:z.literal('submit'), employee:id, week, rate:amount.or(z.literal(0)), draft:z.boolean().optional(),
+  z.object({kind:z.literal('submit'), employee:id, customerId:id.nullable(), week, rate:amount.or(z.literal(0)), draft:z.boolean().optional(),
     existing:z.object({id,revision:z.number().int().nonnegative()}).optional(), entries:z.array(z.object({date:week,clockIn:z.string(),clockOut:z.string(),notes:z.string().optional()})).length(7)}),
-  z.object({kind:z.literal('approve'), id, hours, rate:amount, week, name:z.string()}),
-  z.object({kind:z.literal('bill'), id, hours, rate:amount, week, name:z.string(),
-    shares:z.array(z.object({customerId:id,cents:amount})).min(1).max(100)})
+  z.object({kind:z.literal('invoice'),id,customerId:id,revision:z.number().int(),total:z.number().int().positive(),status:z.enum(['submitted','approved'])})
 ]);
 
 export const weeklyBilling = createServerFn({method:'POST'}).middleware([requireSupabaseAuth])
@@ -22,18 +20,10 @@ export const weeklyBilling = createServerFn({method:'POST'}).middleware([require
     const {adminDb,isAuthorizedStaff}=await import('./payments.server');
     const db=adminDb();
     if(!await isAuthorizedStaff(db,context.userId)) throw new Error('Office access required.');
-    if(data.kind==='bill'){
-      if(new Set(data.shares.map(s=>s.customerId)).size!==data.shares.length) throw new Error('Choose each customer once.');
-      const {error}=await db.rpc('bill_week',{p_id:data.id,p_actor:context.userId,p_hours:data.hours,
-        p_rate:data.rate,p_week:data.week,p_name:data.name,p_shares:data.shares});
-      if(error) throw new Error('Could not bill this sheet. Refresh and check its approval and invoice status.');
-      return null;
-    }
-    if(data.kind==='approve'){
-      const {error}=await db.from('timesheets').update({status:'approved'}).eq('id',data.id)
-        .eq('status','submitted').eq('week_start',data.week).eq('employee_name',data.name)
-        .eq('hours',data.hours).eq('hourly_rate_cents',data.rate).is('invoice_id',null).select('id').single();
-      if(error) throw new Error('Could not approve. Refresh the sheet first.');
+    if(data.kind==='invoice'){
+      const {error}=await db.rpc('invoice_timesheet',{p_sheet:data.id,p_customer:data.customerId,
+        p_actor:context.userId,p_revision:data.revision,p_total:data.total,p_status:data.status});
+      if(error) throw new Error('Could not confirm invoice creation. Refresh to check this sheet and its customer before retrying.');
       return null;
     }
     const roles=await db.from('user_roles').select('user_id').eq('role','staff');
@@ -50,7 +40,7 @@ export const weeklyBilling = createServerFn({method:'POST'}).middleware([require
       if(!data.draft && (result.hasOpen || !result.minutes || !result.total))
         throw new Error('Finish the times and rate to submit, or save the draft.');
       const daily_entries=result.days.map(({date,clockIn,clockOut,hours,notes})=>({date,clockIn,clockOut,hours,notes:notes??''}));
-      const changes={daily_entries,worked_minutes:result.minutes||null,hours:result.hours,
+      const changes={customer_id:data.customerId,daily_entries,worked_minutes:result.minutes||null,hours:result.hours,
         hourly_rate_cents:data.rate||null,status:data.draft?'draft':'submitted'};
       if(data.existing){
         const {error}=await db.from('timesheets').update({...changes,draft_revision:data.existing.revision+1})
@@ -59,7 +49,8 @@ export const weeklyBilling = createServerFn({method:'POST'}).middleware([require
           .select('id').single();
         if(error) throw new Error('This draft could not be saved. Refresh and reopen it to check for changes.');
       }else{
-        const existing=await db.from('timesheets').select('id').eq('employee_user_id',person.id).eq('week_start',data.week);
+        const lookup=db.from('timesheets').select('id').eq('employee_user_id',person.id).eq('week_start',data.week);
+        const existing=await (data.customerId?lookup.eq('customer_id',data.customerId):lookup.is('customer_id',null));
         if(existing.error || existing.data.length) throw new Error('Check the existing timesheet below. Use Resume draft to continue it.');
         const {error}=await db.from('timesheets').insert({...changes,employee_user_id:person.id,employee_name:person.name,
           week_start:data.week,work_date:data.week,draft_revision:1});
@@ -67,7 +58,7 @@ export const weeklyBilling = createServerFn({method:'POST'}).middleware([require
       }
       return null;
     }
-    const sheets=await db.from('timesheets').select('id,employee_user_id,draft_revision,employee_name,week_start,hours,hourly_rate_cents,status,invoice_id,daily_entries,worked_minutes').order('week_start',{ascending:false});
+    const sheets=await db.from('timesheets').select('id,customer_id,employee_user_id,draft_revision,employee_name,week_start,hours,hourly_rate_cents,status,invoice_id,daily_entries,worked_minutes').order('week_start',{ascending:false});
     const links=await db.from('timesheet_billings').select('timesheet_id,invoice_id,amount_cents,customer_id');
     if(sheets.error || links.error) throw new Error('Could not load weekly billing.');
     return {staff,sheets:sheets.data,links:links.data};

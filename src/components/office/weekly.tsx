@@ -1,3 +1,5 @@
+import {localToday} from './validation';
+import {monday,shiftDay,weeklyTime,durationLabel,type DailyEntry} from '@/lib/weekly-time';
 import {useState,useRef,useId} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {useServerFn} from '@tanstack/react-start';
@@ -40,7 +42,7 @@ export function Notes({userId}:{userId:string}){
  </Panel>;
 }
 
-type Sheet={id:string; employee_name:string; week_start:string; hours:number; hourly_rate_cents:number; status:string;invoice_id:string|null};
+type Sheet={worked_minutes:number|null;daily_entries:DailyEntry[];id:string; employee_name:string; week_start:string; hours:number; hourly_rate_cents:number; status:string;invoice_id:string|null};
 type Share={customerId:string;cents:number};
 function Split({total,customers,save,busy}:{total:number;customers:WorkspaceData['customers'];save:(s:Share[])=>void;busy:boolean}){
  const blank=()=>({name:'',amount:''});
@@ -74,6 +76,81 @@ function Split({total,customers,save,busy}:{total:number;customers:WorkspaceData
  </div>
 }
 
+const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const blankTimes=()=>weekdays.map(()=>({clockIn:'',clockOut:''}));
+function WeeklyForm({staff,busy,submit}:{staff:{id:string;name:string}[];busy:boolean;
+ submit:(data:{kind:'submit';employee:string;week:string;entries:DailyEntry[];rate:number})=>Promise<boolean|undefined>}){
+ const [week,setWeek]=useState(()=>monday(localToday()));
+ const [times,setTimes]=useState(blankTimes);
+ const [rate,setRate]=useState('');
+ const entries=times.map((row,i)=>({...row,date:shiftDay(week,i)}));
+ const summary=weeklyTime(week,entries,cents(rate));
+ const change=(i:number,key:'clockIn'|'clockOut',value:string)=>
+   setTimes(old=>old.map((x,k)=>i===k?{...x,[key]:value}:x));
+ const input='w-full min-w-0 rounded-lg border border-tan bg-white p-2 text-sm';
+ return <form className="mt-4 space-y-4" onSubmit={async e=>{
+   e.preventDefault();
+   const form=e.currentTarget;
+   if(summary.error||!summary.total||busy)return;
+   const employee=String(new FormData(form).get('employee'));
+   if(await submit({kind:'submit',employee,week,rate:cents(rate),entries})){
+     setTimes(blankTimes());setRate('');form.reset();
+   }
+ }}>
+  <fieldset disabled={busy} className="min-w-0 space-y-4">
+   <div className="grid gap-3 sm:grid-cols-2">
+    <label>Staff member<select className={field} name="employee" required><option value="">Select staff</option>{staff.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+    <label>Week starting Monday<input className={field} type="date" value={week} required onChange={e=>setWeek(monday(e.target.value))}/></label>
+   </div>
+   <p className="text-sm text-char/70">Choose any date to fill its Monday–Sunday week. Leave both times blank on days off. An earlier clock-out means the next day.</p>
+   <div className="overflow-hidden rounded-xl border border-tan">
+    <div className="hidden grid-cols-[1.5fr_1fr_1fr_0.8fr] gap-3 bg-cream p-3 text-sm font-semibold text-forest md:grid">
+     <span>Date</span><span>Clock in</span><span>Clock out</span><span>Hours worked</span>
+    </div>
+    {summary.days.map((d,i)=><div key={i} className="grid grid-cols-2 items-center gap-2 border-t border-tan p-3 first:border-0 md:grid-cols-[1.5fr_1fr_1fr_0.8fr] md:gap-3">
+     <label className="col-span-2 flex min-w-0 items-center gap-2 md:col-span-1">
+      <span className="w-10 shrink-0 font-semibold text-forest">{weekdays[i]}</span>
+      <input type="date" aria-label={weekdays[i]+' date'} className={input} required value={d.date} onChange={e=>setWeek(monday(e.target.value))}/>
+     </label>
+     <label className="min-w-0"><span className="text-xs md:sr-only">Clock in</span>
+      <input type="time" className={input} aria-label={weekdays[i]+' clock in'} value={d.clockIn} onChange={e=>change(i,'clockIn',e.target.value)}/>
+     </label>
+     <label className="min-w-0"><span className="text-xs md:sr-only">Clock out</span>
+      <input type="time" className={input} aria-label={weekdays[i]+' clock out'} value={d.clockOut} onChange={e=>change(i,'clockOut',e.target.value)}/>
+     </label>
+     <output className="col-span-2 text-sm font-semibold tabular-nums text-pine md:col-span-1">
+      {d.issue?<span className="text-destructive">{d.issue}</span>:d.minutes?durationLabel(d.minutes):'—'}
+      {d.overnight&&<small className="block">Next day</small>}
+     </output>
+    </div>)}
+   </div>
+   <div className="grid items-center gap-4 rounded-xl bg-cream p-4 sm:grid-cols-3">
+    <label className="text-sm font-semibold">Hourly rate ($)<input className={field} type="number" min="0.01" max="1000000" step="0.01" value={rate} required onChange={e=>setRate(e.target.value)}/></label>
+    <div>Weekly hours<strong className="block text-lg">{durationLabel(summary.minutes)}</strong></div>
+    <div aria-live="polite">Total owed<strong className="block text-xl text-forest">{summary.error||!cents(rate)?'—':formatMoney(summary.total)}</strong></div>
+   </div>
+   <Button type="submit" disabled={busy||!!summary.error||!summary.total}>Submit week</Button>
+  </fieldset>
+ </form>
+}
+function DailyDetails({sheet}:{sheet:Sheet}){
+ if(!Array.isArray(sheet.daily_entries)||!sheet.daily_entries.length)return null;
+ const entries=sheet.daily_entries;
+ return <details className="mt-3 text-sm">
+  <summary className="cursor-pointer font-semibold text-pine">Daily hours</summary>
+  {weekdays.map((label,i)=>{
+    const date=shiftDay(sheet.week_start,i);
+    const day=entries.find(d=>d.date===date);
+    return <div key={date} className="flex flex-wrap justify-between gap-2 border-b border-tan py-2">
+     <span>{label} · {formatDate(date)}</span>
+     <span>{day?.clockIn&&day.clockOut?day.clockIn+' – '+day.clockOut:'—'}</span>
+     <strong>{day?.hours?durationLabel(Math.round(Number(day.hours)*60)):'—'}</strong>
+     {day?.notes&&<p className="w-full break-words">{day.notes}</p>}
+    </div>
+  })}
+ </details>
+}
+
 export function Timesheets({userId,data,refresh}:{userId:string;data:WorkspaceData;refresh:()=>Promise<unknown>}){
  const request=useServerFn(weeklyBilling);
  const list=useQuery({queryKey:['weekly-billing',userId],queryFn:()=>request({data:{kind:'list'}})});
@@ -90,29 +167,21 @@ export function Timesheets({userId,data,refresh}:{userId:string;data:WorkspaceDa
    }catch(e){setNotice(e instanceof Error?e.message:'Refresh and check the timesheet.');await list.refetch();return false;}
    finally{setBusy(false)}
  }
- return <Panel title="Timesheets" description="Submit a weekly total, approve the hours, then split the bill across customers.">
+ return <Panel title="Timesheets" description="Enter daily clock times, approve the week, then split the bill across customers.">
   <details className="rounded-xl border border-tan p-4">
    <summary className="cursor-pointer font-semibold text-pine">New weekly timesheet</summary>
-   <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={async e=>{
-    e.preventDefault();const form=e.currentTarget;const d=new FormData(form);
-    if(await run({kind:'submit',employee:String(d.get('employee')),week:String(d.get('week')),hours:Number(d.get('hours')),rate:cents(String(d.get('rate')))},'Week submitted for approval.'))form.reset()
-   }}>
-    <label>Staff member<select className={field} name="employee" required><option value="">Select staff</option>{list.data?.staff.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-    <label>Week starting Monday<input className={field} name="week" type="date" required/></label>
-    <label>Total hours<input className={field} name="hours" type="number" min="0.01" max="168" step="0.01" required/></label>
-    <label>Hourly rate ($)<input className={field} name="rate" type="number" min="0.01" step="0.01" required/></label>
-    <Button type="submit" disabled={busy}>Submit week</Button>
-   </form>
+   <WeeklyForm busy={busy} staff={list.data?.staff??[]} submit={input=>run(input,'Week submitted for approval.')}/>
   </details>
   <div className="my-3 flex flex-wrap items-center gap-3"><Button variant="outline" disabled={busy} onClick={()=>void list.refetch()}>Refresh timesheets</Button>
    <p role="status">{busy?'Saving…':notice|| (list.isError?'Unable to load timesheets.':list.isPending?'Loading…':'')}</p></div>
   {list.data?.sheets.map((t:Sheet)=>{
    const details={id:t.id,name:t.employee_name,hours:Number(t.hours),rate:t.hourly_rate_cents,week:t.week_start};
-   const total=Math.round(details.hours*details.rate+1e-7);
+   const total=t.worked_minutes==null?Math.round(details.hours*details.rate+1e-7):Math.round(t.worked_minutes*details.rate/60);
    const ids=t.invoice_id?[t.invoice_id]:list.data?.links.filter(x=>x.timesheet_id===t.id).map(x=>x.invoice_id)||[];
    return <article key={t.id} className="my-3 rounded-xl border border-tan p-4">
     <div className="flex flex-wrap justify-between gap-2 font-semibold text-forest"><h3>{details.name} · Week of {formatDate(details.week)}</h3><span>{formatMoney(total)}</span></div>
-    <p className="text-sm">{details.hours} hours × {formatMoney(details.rate)} · {t.status}</p>
+    <p className="text-sm">{t.worked_minutes==null?details.hours+" hours":durationLabel(t.worked_minutes)} × {formatMoney(details.rate)} · {t.status}</p>
+    <DailyDetails sheet={t}/>
     {ids.map(id=>{const invoice=data.invoices.find(i=>i.id===id);return <div key={id} className="mt-2 flex flex-wrap gap-3">
      {invoice&&<span>#{invoice.number} · {invoice.title}</span>}<DocumentLink kind="invoice" id={id}/></div>})}
     {!ids.length&&t.status==='submitted'&&<Button disabled={busy} className="mt-3" onClick={()=>void run({kind:'approve',...details},'Approved. Enter the customer shares below.')}>Approve timesheet</Button>}

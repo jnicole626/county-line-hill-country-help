@@ -1,3 +1,4 @@
+import { weeklyTime } from './weekly-time';
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
@@ -8,7 +9,7 @@ const amount = z.number().int().positive().max(100000000);
 const hours = z.number().positive().max(168);
 const action = z.discriminatedUnion('kind', [
   z.object({kind:z.literal('list')}),
-  z.object({kind:z.literal('submit'), employee:id, week, hours, rate:amount}),
+  z.object({kind:z.literal('submit'), employee:id, week, rate:amount, entries:z.array(z.object({date:week,clockIn:z.string(),clockOut:z.string()})).length(7)}),
   z.object({kind:z.literal('approve'), id, hours, rate:amount, week, name:z.string()}),
   z.object({kind:z.literal('bill'), id, hours, rate:amount, week, name:z.string(),
     shares:z.array(z.object({customerId:id,cents:amount})).min(1).max(100)})
@@ -43,14 +44,17 @@ export const weeklyBilling = createServerFn({method:'POST'}).middleware([require
     if(data.kind==='submit'){
       const person=staff.find(p=>p.id===data.employee);
       if(!person || new Date(data.week+'T00:00:00Z').getUTCDay()!==1) throw new Error('Select a staff member and a Monday.');
+      const result=weeklyTime(data.week,data.entries,data.rate);
+      if(result.error || !result.minutes || !result.total) throw new Error(result.error || 'Enter hours worked and a valid rate.');
+      const daily_entries=result.days.map(({date,clockIn,clockOut,hours})=>({date,clockIn,clockOut,hours}));
       const existing=await db.from('timesheets').select('id').eq('employee_user_id',person.id).eq('week_start',data.week);
       if(existing.error || existing.data.length) throw new Error('Check existing timesheets for this person and week first.');
       const {error}=await db.from('timesheets').insert({employee_user_id:person.id,employee_name:person.name,
-        week_start:data.week,work_date:data.week,hours:data.hours,hourly_rate_cents:data.rate,status:'submitted'});
+        week_start:data.week,work_date:data.week,daily_entries,worked_minutes:result.minutes,hours:result.hours,hourly_rate_cents:data.rate,status:'submitted'});
       if(error) throw new Error('Could not submit this week. Check for a duplicate.');
       return null;
     }
-    const sheets=await db.from('timesheets').select('id,employee_name,week_start,hours,hourly_rate_cents,status,invoice_id').order('week_start',{ascending:false});
+    const sheets=await db.from('timesheets').select('id,employee_name,week_start,hours,hourly_rate_cents,status,invoice_id,daily_entries,worked_minutes').order('week_start',{ascending:false});
     const links=await db.from('timesheet_billings').select('timesheet_id,invoice_id,amount_cents,customer_id');
     if(sheets.error || links.error) throw new Error('Could not load weekly billing.');
     return {staff,sheets:sheets.data,links:links.data};

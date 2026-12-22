@@ -6,7 +6,7 @@ import type { WorkspaceData } from "@/lib/office-types";
 import { localToday } from "./validation";
 import { Panel, Empty, RecordCard, Status, customerName } from "./shared";
 export type OfficeTab =
-  "overview" | "customers" | "estimates" | "jobs" | "invoices" | "payments" | "requests";
+  "overview" | "customers" | "estimates" | "jobs" | "invoices" | "payments" | "requests" | "timesheets" | "notes";
 export function OverviewTab({
   data,
   onTab,

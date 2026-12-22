@@ -1,3 +1,5 @@
+import { Notes, Timesheets } from "@/components/office/weekly";
+import { StickyNote, Clock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -43,6 +45,8 @@ const tabs = [
   { id: "jobs", label: "Jobs", icon: CalendarDays },
   { id: "invoices", label: "Invoices", icon: FileText },
   { id: "payments", label: "Payments", icon: Wallet },
+  { id: "timesheets", label: "Timesheets", icon: Clock },
+  { id: "notes", label: "Staff Notes", icon: StickyNote },
   { id: "requests", label: "Requests", icon: Inbox },
 ] as const;
 export function OfficePage() {
@@ -144,7 +148,7 @@ export function OfficePage() {
         <div className="mb-5 flex items-center gap-2">
           <nav
             aria-label="Office sections"
-            className="no-scrollbar flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-xl border border-tan bg-surface p-1.5"
+            className="flex min-w-0 flex-1 flex-wrap gap-1 rounded-xl border border-tan bg-surface p-1.5"
           >
             {tabs.map(({ id, label, icon: Icon }) => (
               <button
@@ -212,6 +216,8 @@ export function OfficePage() {
             {tab === "payments" && (
               <PaymentsTab data={data} userId={auth.user.id} refresh={refresh} />
             )}
+            {tab === "timesheets" && <Timesheets userId={auth.user.id} data={data} refresh={refresh} />}
+            {tab === "notes" && <Notes userId={auth.user.id} />}
             {tab === "requests" && <RequestsTab data={data} refresh={refresh} />}
           </div>
         ) : (

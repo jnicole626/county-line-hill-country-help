@@ -232,16 +232,18 @@ export function ManualPaymentForm({
   data,
   userId,
   refresh,
+  selected,
 }: {
   data: WorkspaceData;
   userId: string;
+  selected?: { invoice: WorkspaceData["invoices"][number]; due: number; done: () => void };
   refresh: () => Promise<unknown>;
 }) {
   const record = useServerFn(recordManualPayment);
-  const [customer, setCustomer] = useState("");
+  const [customer, setCustomer] = useState(selected?.invoice.customer_id ?? "");
   const [targetKind, setTargetKind] = useState<"invoice" | "estimate">("invoice");
-  const [targetId, setTargetId] = useState("");
-  const [amount, setAmount] = useState("");
+  const [targetId, setTargetId] = useState(selected?.invoice.id ?? "");
+  const [amount, setAmount] = useState(selected ? (selected.due / 100).toFixed(2) : "");
   const [method, setMethod] = useState<"cash" | "check">("cash");
   const [date, setDate] = useState(localToday());
   const [note, setNote] = useState("");
@@ -249,6 +251,7 @@ export function ManualPaymentForm({
   const [error, setError] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [restored, setRestored] = useState(false);
   const [result, setResult] = useState<{
     payment: Payment;
@@ -265,6 +268,10 @@ export function ManualPaymentForm({
   useEffect(() => {
     try {
       const existing = parsePendingPayment(sessionStorage.getItem(pendingPaymentKey(userId)));
+      if (existing && selected && (existing.invoiceId !== selected.invoice.id || existing.customerId !== selected.invoice.customer_id)) {
+        setBlocked(true);
+        return;
+      }
       if (existing) {
         payload.current = existing;
         setPending(true);
@@ -377,6 +384,7 @@ export function ManualPaymentForm({
       setBusy(false);
     }
   };
+  if (blocked) return <p role="alert">Another payment is awaiting confirmation. Close this window and open Payments to check it before recording a new payment.</p>;
   const reset = () => {
     if (!result || busy) return;
     payload.current = null;
@@ -404,8 +412,8 @@ export function ManualPaymentForm({
           <DocumentLink kind="receipt" id={result.payment.id} />
           <ErrorBox message={error} />
           <div>
-            <Button variant="outline" onClick={reset}>
-              Record a different payment
+            <Button variant="outline" onClick={selected?.done ?? reset} disabled={busy}>
+              {selected ? "Back to invoices" : "Record a different payment"}
             </Button>
           </div>
         </div>
@@ -418,6 +426,12 @@ export function ManualPaymentForm({
             </p>
           )}
           <fieldset disabled={busy || pending || !restored} className="grid gap-4 sm:grid-cols-2">
+            {selected ? (
+              <div className="sm:col-span-2 rounded-lg bg-cream p-3">
+                <strong>{data.customers.find(c => c.id === customer)?.name}</strong>
+                <p>Invoice #{selected.invoice.number} · {selected.invoice.title}</p>
+              </div>
+            ) : <>
             <CustomerSelect
               data={data.customers}
               value={customer}
@@ -464,6 +478,7 @@ export function ManualPaymentForm({
                       ))}
               </select>
             </Field>
+            </>}
             <TextField label="Amount ($)" value={amount} onChange={setAmount} required />
             <Field label="Method">
               <select

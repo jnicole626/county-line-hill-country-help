@@ -1,3 +1,4 @@
+import { ManualPaymentForm } from "./payments";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -39,12 +40,15 @@ import {
 } from "./shared";
 
 export function InvoicesTab({
+  userId,
   data,
   refresh,
 }: {
+  userId: string;
   data: WorkspaceData;
   refresh: () => Promise<unknown>;
 }) {
+  const [pay, setPay] = useState<{ invoice: Invoice; due: number } | null>(null);
   const [edit, setEdit] = useState<Invoice | "new" | null>(null);
   return (
     <Panel
@@ -119,6 +123,10 @@ export function InvoicesTab({
                   Edit invoice
                 </Button>
                 <DocumentLink kind="invoice" id={i.id} />
+                <Button size="sm" disabled={balanceCents(totals.totalCents, paid) <= 0}
+                  onClick={() => setPay({invoice: i, due: balanceCents(totals.totalCents, paid)})}>
+                  Make payment
+                </Button>
               </div>
             </RecordCard>
           );
@@ -126,6 +134,13 @@ export function InvoicesTab({
       </div>
       {!data.invoices.length && (
         <Empty>No invoices yet. Prepare an estimate first, then create its invoice.</Empty>
+      )}
+      {pay && (
+        <Modal title={`Make payment · Invoice #${pay.invoice.number}`} onClose={() => setPay(null)}
+          description="Enter the amount received. You can change it for a partial payment.">
+          <ManualPaymentForm data={data} userId={userId} refresh={refresh}
+            selected={{...pay, done: () => setPay(null)}} />
+        </Modal>
       )}
       {edit && (
         <Modal

@@ -212,7 +212,7 @@ export function OfficePage() {
             {tab === "customers" && <CustomersTab data={data} refresh={refresh} />}
             {tab === "estimates" && <EstimatesTab data={data} refresh={refresh} />}
             {tab === "jobs" && <JobsTab data={data} refresh={refresh} />}
-            {tab === "invoices" && <InvoicesTab data={data} refresh={refresh} />}
+            {tab === "invoices" && <InvoicesTab userId={auth.user.id} data={data} refresh={refresh} />}
             {tab === "payments" && (
               <PaymentsTab data={data} userId={auth.user.id} refresh={refresh} />
             )}

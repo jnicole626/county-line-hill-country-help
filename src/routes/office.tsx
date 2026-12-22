@@ -1,9 +1,11 @@
+import { ScheduleTab } from "@/components/office/schedule";
 import { Notes, Timesheets } from "@/components/office/weekly";
 import { StickyNote, Clock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   CalendarDays,
+  Briefcase,
   ClipboardList,
   FileText,
   LayoutDashboard,
@@ -42,7 +44,8 @@ const tabs = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "customers", label: "Customers", icon: Users },
   { id: "estimates", label: "Estimates", icon: ClipboardList },
-  { id: "jobs", label: "Jobs", icon: CalendarDays },
+  { id: "jobs", label: "Jobs", icon: Briefcase },
+  { id: "schedule", label: "Schedule", icon: CalendarDays },
   { id: "invoices", label: "Invoices", icon: FileText },
   { id: "payments", label: "Payments", icon: Wallet },
   { id: "timesheets", label: "Timesheets", icon: Clock },
@@ -211,6 +214,7 @@ export function OfficePage() {
             {tab === "overview" && <OverviewTab data={data} onTab={setTab} />}
             {tab === "customers" && <CustomersTab data={data} refresh={refresh} />}
             {tab === "estimates" && <EstimatesTab data={data} refresh={refresh} />}
+            {tab === "schedule" && <ScheduleTab data={data} refresh={refresh} />}
             {tab === "jobs" && <JobsTab data={data} refresh={refresh} />}
             {tab === "invoices" && <InvoicesTab userId={auth.user.id} data={data} refresh={refresh} />}
             {tab === "payments" && (

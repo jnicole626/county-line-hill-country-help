@@ -6,7 +6,7 @@ import type { WorkspaceData } from "@/lib/office-types";
 import { localToday } from "./validation";
 import { Panel, Empty, RecordCard, Status, customerName } from "./shared";
 export type OfficeTab =
-  "overview" | "customers" | "estimates" | "jobs" | "invoices" | "payments" | "requests" | "timesheets" | "notes";
+  "overview" | "customers" | "estimates" | "jobs" | "schedule" | "invoices" | "payments" | "requests" | "timesheets" | "notes";
 export function OverviewTab({
   data,
   onTab,
@@ -80,7 +80,7 @@ export function OverviewTab({
           title="Coming up"
           description="Confirmed jobs, not unconfirmed website requests."
           action={
-            <Button size="sm" variant="outline" onClick={() => onTab("jobs")}>
+            <Button size="sm" variant="outline" onClick={() => onTab("schedule")}>
               View schedule
             </Button>
           }

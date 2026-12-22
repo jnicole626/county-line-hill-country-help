@@ -33,12 +33,12 @@ export function JobsTab({
   const jobs = data.jobs.filter((j) => filter === "all" || j.status === filter);
   return (
     <Panel
-      title="Jobs & schedule"
+      title="Jobs"
       description="Confirmed service appointments and their progress."
       action={
         <Button onClick={() => setEdit("new")} disabled={!data.customers.length}>
           <Plus className="h-4 w-4" />
-          Schedule job
+          Add job
         </Button>
       }
     >
@@ -89,7 +89,7 @@ export function JobsTab({
         </Empty>
       )}
       {edit && (
-        <Modal title={edit === "new" ? "Schedule job" : "Update job"} onClose={() => setEdit(null)}>
+        <Modal title={edit === "new" ? "Add job" : "Update job"} onClose={() => setEdit(null)}>
           <JobForm
             data={data}
             {...(edit === "new" ? {} : { job: edit })}
@@ -107,18 +107,20 @@ export function JobsTab({
 export function JobForm({
   data,
   job,
+  initialDate,
   onCancel,
   onSaved,
 }: {
   data: WorkspaceData;
   job?: Job;
+  initialDate?: string;
   onCancel: () => void;
   onSaved: (job: Job) => Promise<void>;
 }) {
   const [customer, setCustomer] = useState(job?.customer_id ?? "");
   const [estimateId, setEstimateId] = useState(job?.estimate_id ?? "");
   const [title, setTitle] = useState(job?.title ?? "");
-  const [date, setDate] = useState(job?.scheduled_date ?? localToday());
+  const [date, setDate] = useState(job?.scheduled_date ?? initialDate ?? localToday());
   const [time, setTime] = useState(job?.time_window ?? TIME_WINDOWS[0]);
   const [status, setStatus] = useState(job?.status ?? "scheduled");
   const [notes, setNotes] = useState(job?.notes ?? "");

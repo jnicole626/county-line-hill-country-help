@@ -15,7 +15,7 @@ export const getPaymentSetup = createServerFn({ method: 'GET' }).middleware([req
 export const recordManualPayment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => manualPaymentSchema.parse(data))
   .handler(async ({ data, context }) => {
-    const { adminDb, isAuthorizedStaff, postPayment, sendReceipt } = await import('./payments.server');
+    const { adminDb, isAuthorizedStaff, postPayment, sendReceipt } = await import('./payment-ledger.server');
     const db = adminDb();
     if (!(await isAuthorizedStaff(db, context.userId))) throw new Error('Office access required.');
     let estimateId = data.estimateId;
@@ -26,13 +26,18 @@ export const recordManualPayment = createServerFn({ method: 'POST' }).middleware
       estimateId = invoice.estimate_id || undefined;
     }
     const payment = await postPayment({ ...data, estimateId });
-    const receipt = await sendReceipt(payment.id);
-    return { payment, ...receipt };
+    try {
+      const receipt = await sendReceipt(payment.id);
+      return { payment, ...receipt };
+    } catch (error) {
+      console.error('Receipt processing failed after payment was saved', error);
+      return { payment, receiptStatus: 'failed', receiptError: 'Payment saved. Receipt processing failed; do not record the payment again.' };
+    }
   });
 export const retryReceipt = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ paymentId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    const { adminDb, isAuthorizedStaff, sendReceipt } = await import('./payments.server');
+    const { adminDb, isAuthorizedStaff, sendReceipt } = await import('./payment-ledger.server');
     if (!(await isAuthorizedStaff(adminDb(), context.userId))) throw new Error('Office access required.');
     return sendReceipt(data.paymentId);
   });

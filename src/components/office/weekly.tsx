@@ -1,3 +1,4 @@
+import {DeleteRecord,DeletedRecords} from './office-trash';
 import {localToday} from './validation';
 import {monday,shiftDay,weeklyTime,durationLabel,type DailyEntry} from '@/lib/weekly-time';
 import {useState,useRef} from 'react';
@@ -159,6 +160,7 @@ export function Timesheets({userId,data,refresh}:{userId:string;data:WorkspaceDa
   </details>
   <div className="my-3 flex flex-wrap items-center gap-3"><Button variant="outline" disabled={busy} onClick={()=>void list.refetch()}>Refresh timesheets</Button>
    <p role="status">{busy?'Saving…':notice|| (list.isError?'Unable to load timesheets.':list.isPending?'Loading…':'')}</p></div>
+  <DeletedRecords table="timesheets" userId={userId} refresh={refresh}/>
   {list.data?.sheets.map((t:Sheet)=>{
    const details={id:t.id,name:t.employee_name,hours:Number(t.hours),rate:t.hourly_rate_cents,week:t.week_start};
    const total=t.worked_minutes==null?Math.round(details.hours*details.rate+1e-7):Math.round(t.worked_minutes*details.rate/60);
@@ -168,12 +170,15 @@ export function Timesheets({userId,data,refresh}:{userId:string;data:WorkspaceDa
     <p className="text-sm">{t.worked_minutes==null?details.hours+" hours":durationLabel(t.worked_minutes)}{details.rate?` × ${formatMoney(details.rate)}`:""} · {t.status}</p>
     {t.customer_id&&<p className="mt-2 font-semibold">Customer · {data.customers.find(c=>c.id===t.customer_id)?.name}</p>}
     <DailyDetails sheet={t}/>
+    <div className="mt-3"><DeleteRecord table="timesheets" userId={userId} refresh={refresh} id={t.id}
+     label={`${details.name} · Week of ${formatDate(details.week)} · ${formatMoney(total)}`}
+     note={ids.length?"This timesheet has already been invoiced.":undefined}/></div>
     {!ids.length&&t.status==='draft'&&<details className="mt-3" key={t.draft_revision}>
       <summary className="cursor-pointer font-semibold text-pine">Resume draft</summary>
       <WeeklyForm customers={data.customers} sheet={t} busy={busy} staff={list.data?.staff??[]} submit={input=>run(input,input.draft?'Draft saved.':'Week submitted for approval.')}/>
     </details>}
     {ids.map(id=>{const invoice=data.invoices.find(i=>i.id===id);return <div key={id} className="mt-2 flex flex-wrap gap-3">
-     {invoice&&<span>#{invoice.number} · {invoice.title}</span>}<DocumentLink kind="invoice" id={id}/></div>})}
+     {invoice&&<span>#{invoice.number} · {invoice.title}</span>}{invoice?<DocumentLink kind="invoice" id={id}/>:<span>Invoice unavailable. Check Deleted invoices to restore it.</span>}</div>})}
     {!ids.length&&(t.status==='submitted'||t.status==='approved')&&
      <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={e=>{
        e.preventDefault();

@@ -39,20 +39,20 @@ export async function isAuthorizedStaff(db: SupabaseClient, userId: string): Pro
 }
 export async function paymentDocument(db: SupabaseClient, type: 'invoice' | 'estimate', id: string) {
   const { data, error } = await db.from(type === 'invoice' ? 'invoices' : 'estimates').select('*').eq('id', id).single();
-  if (error || !data) throw new Error('Document not found.');
+  if (error || !data || (type==='invoice' && data.deleted_at)) throw new Error('Document not found.');
   const document = data as Invoice | Estimate;
   const { data: payments, error: pError } = await db.from('payments').select('*').eq('customer_id', document.customer_id);
   if (pError) throw new Error('Cannot load the payment balance.');
   const total = docTotals(parseLineItems(document.line_items), document.tax_rate).totalCents;
   if (type === 'invoice') {
-    const { data: invoices, error: iError } = await db.from('invoices').select('*').eq('customer_id', document.customer_id);
+    const { data: invoices, error: iError } = await db.from('invoices').select('*').is('deleted_at',null).eq('customer_id', document.customer_id);
     if (iError) throw new Error('Cannot load invoices.');
     const records = { payments: payments as Payment[], invoices: invoices as Invoice[] } as WorkspaceData;
     return { document, amountCents: balanceCents(total, invoicePaidCents(document as Invoice, records)) };
   }
   const estimate = document as Estimate;
   if (estimate.status !== 'accepted') throw new Error('Please accept the estimate before paying the deposit.');
-  const { data: invoice, error: invoiceError } = await db.from('invoices').select('id').eq('estimate_id', id).limit(1);
+  const { data: invoice, error: invoiceError } = await db.from('invoices').select('id').is('deleted_at',null).eq('estimate_id', id).limit(1);
   if (invoiceError) throw new Error('Cannot check the invoice balance.');
   if (invoice?.length) throw new Error('This estimate has an invoice. Please pay that invoice instead.');
   const paid = (payments as Payment[]).filter((p) => p.estimate_id === id).reduce((sum, p) => sum + p.amount_cents, 0);

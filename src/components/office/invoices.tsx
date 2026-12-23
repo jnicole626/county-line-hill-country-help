@@ -1,3 +1,4 @@
+import {DeleteRecord,DeletedRecords} from './office-trash';
 import { ManualPaymentForm } from "./payments";
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -61,6 +62,7 @@ export function InvoicesTab({
         </Button>
       }
     >
+      <DeletedRecords table="invoices" userId={userId} refresh={refresh}/>
       <div className="grid gap-4 lg:grid-cols-2">
         {data.invoices.map((i) => {
           const totals = docTotals(parseLineItems(i.line_items), i.tax_rate);
@@ -127,6 +129,9 @@ export function InvoicesTab({
                   onClick={() => setPay({invoice: i, due: balanceCents(totals.totalCents, paid)})}>
                   Make payment
                 </Button>
+                <DeleteRecord table="invoices" userId={userId} refresh={refresh} id={i.id}
+                  label={`Invoice #${i.number} · ${customerName(i.customer_id,data.customers)} · ${i.title} · ${formatMoney(totals.totalCents)}`}
+                  note={payments.length ? `Recorded payments or credits: ${formatMoney(paid)}. Deleting does not refund them.` : undefined}/>
               </div>
             </RecordCard>
           );

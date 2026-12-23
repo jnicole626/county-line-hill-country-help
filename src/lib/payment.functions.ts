@@ -20,7 +20,7 @@ export const recordManualPayment = createServerFn({ method: 'POST' }).middleware
     if (!(await isAuthorizedStaff(db, context.userId))) throw new Error('Office access required.');
     let estimateId = data.estimateId;
     if (data.invoiceId) {
-      const { data: invoice, error } = await db.from('invoices').select('customer_id,estimate_id').eq('id', data.invoiceId).single();
+      const { data: invoice, error } = await db.from('invoices').select('customer_id,estimate_id').is('deleted_at',null).eq('id', data.invoiceId).single();
       if (error || !invoice || invoice.customer_id !== data.customerId) throw new Error('Invoice/customer mismatch.');
       if (estimateId && estimateId !== invoice.estimate_id) throw new Error('Invoice/estimate mismatch.');
       estimateId = invoice.estimate_id || undefined;
